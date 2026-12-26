@@ -18,7 +18,7 @@ class Grid {
   near(x, z, r, f) { const s = this.s, st = ++this.stamp; for (let i = Math.floor((x - r) / s); i <= Math.floor((x + r) / s); i++) for (let j = Math.floor((z - r) / s); j <= Math.floor((z + r) / s); j++) { const l = this.m.get(i * 10007 + j); if (l) for (const o of l) if (o._s !== st) { o._s = st; f(o); } } }
 }
 const solidG = new Grid(16), buildG = new Grid(24), roadG = new Grid(24), waterG = new Grid(24);
-function segDist(x, z, s) { const dx = s.bx - s.ax, dz = s.bz - s.az, L = dx * dx + dz * dz || 1e-9, t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / L, 0, 1); s.t = t; return hyp(x - s.ax - dx * t, z - s.az - dz * t); }
+function segDist(x, z, s) { const dx = s.bx - s.ax, dz = s.bz - s.az, L = dx * dx + dz * dz || 1e-9, t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / L, 0, 1); s.at = t; return hyp(x - s.ax - dx * t, z - s.az - dz * t); }
 function addSeg(g, a, b, o) { const s = Object.assign({ ax: a[0], az: a[1], bx: b[0], bz: b[1] }, o); g.add(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), s); return s; }
 
 // ---------- decoded data ----------
@@ -51,7 +51,7 @@ function clearPath(a, b, w) { // garden walls, fences and hedges step back behin
   const L = hyp(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / 2)), q = []; let moved = false; for (let i = 0; i <= n; i++) { let p = [lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]; const x0 = p[0], z0 = p[1]; for (let k = 0; k < 3 && p; k++) { const r = nearRoad(p[0], p[1], 7, TOWN); if (!r) break; const need = r.s.hw + 1.8 + w; if (r.d >= need - .01) break; moved = true; const cx = lerp(r.s.ax, r.s.bx, r.t), cz = lerp(r.s.az, r.s.bz, r.t); if (r.d < r.s.hw * .7) { p = null; break; } p = [cx + (p[0] - cx) / r.d * need, cz + (p[1] - cz) / r.d * need]; } if (p && moved && (hyp(p[0] - x0, p[1] - z0) > 2.6 || (p[0] !== x0 && buildingAt(...p)))) p = null; q.push(p); }
   if (!moved) return [[a, b]]; const o = []; for (let i = 1; i <= n; i++) if (q[i - 1] && q[i]) o.push([q[i - 1], q[i]]); return o;
 }
-function nearRoad(x, z, r, ok) { let best = null, bd = r; roadG.near(x, z, r, s => { if (ok && !ok(s.r)) return; const d = segDist(x, z, s); if (d < bd) { bd = d; best = s; best.pt = s.t; } }); return best && { s: best, r: best.r, d: bd, t: best.pt }; }
+function nearRoad(x, z, r, ok) { let best = null, bd = r; roadG.near(x, z, r, s => { if (ok && !ok(s.r)) return; const d = segDist(x, z, s); if (d < bd) { bd = d; best = s; best.pt = s.at; } }); return best && { s: best, r: best.r, d: bd, t: best.pt }; }
 const onRoad = (x, z, m = 0) => { let y = false; roadG.near(x, z, 6, s => { if (!y && segDist(x, z, s) < s.hw + m) y = true; }); return y; };
 function buildingAt(x, z) { let h = null; buildG.near(x, z, .1, b => { if (!h && x > b.bb[0] && x < b.bb[2] && z > b.bb[1] && z < b.bb[3] && inPoly(b.r, x, z)) h = b; }); return h; }
 const inWater = (x, z) => { let y = false; waterG.near(x, z, 6, s => { if (!y && segDist(x, z, s) < s.hw) y = true; }); return y && !onRoad(x, z, .5); };
@@ -199,11 +199,7 @@ const wallMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), [['vec4
   if((k==1.||k==2.)&&L>1.7){
     float ns=fl0>.5?fl0:max(1.,floor(H/2.55+.05)),sh=H/ns,fl=floor(p.y/sh),y=p.y-fl*sh,nb=max(1.,floor(L/2.9)),bw=L/nb,b=floor(p.x/bw),x=p.x-(b+.5)*bw,hw=min(.62,bw*.32);float r=h21(vec2(b+hs*91.,fl+hs*37.));
     bool shop=k==2.&&fl<.5;bool door=!noD&&wt<5.5&&!shop&&fl<.5&&b==floor(hs*nb*.999);
-    if(shop){vec3 sc=SHOPC[int(clamp(hs*16.,0.,15.))];c=sc*(abs(fract(p.x/1.5+.03)-.5)>.44?1.25:.9);bool sd=abs(p.x-L*.5)<.55;if(y>(sd?.12:.5)&&y<2.35){float u=mod(p.x,1.5);bool fr=(!sd&&(u<.09||y<.58))||y>2.27||p.x>L-.12||p.x<.14||(y>1.88&&y<1.94)||abs(abs(p.x-L*.5)-.52)<.05;if(fr)c=sc*1.5;else{refl=1.3;vec3 wN=normalize(v_N),d=vec3(-wN.z,0.,wN.x),vv=vec3(dot(V,d),V.y,max(-dot(V,wN),.02));float rw=min(L,4.5),px=mod(p.x,rw);float tx=(vv.x>0.?rw-px:-px)/(abs(vv.x)<1e-4?1e-4:vv.x),ty=(vv.y>0.?2.75-y:-y)/(abs(vv.y)<1e-4?1e-4:vv.y),tz=3.4/vv.z,t=min(tx,min(ty,tz));vec3 h=vec3(px,y,0.)+vv*t;vec3 rc;
-        if(t==tz){vec2 g=vec2(h.x/.34,h.y/.46);vec2 gi=floor(g),gf=fract(g);float hh=h21(gi+hs*31.);rc=gf.y<.1?vec3(.3,.22,.15):(gf.x<.86&&gf.y<.3+.6*hh?.18+.6*vec3(h21(gi+1.),h21(gi+5.),h21(gi+9.)):vec3(.2,.17,.14));if(h.y>2.)rc=sc+.25;}
-        else if(t==ty)rc=vv.y>0.?vec3(.75):vec3(.34,.27,.2)*(.8+.3*step(.5,fract(h.x*1.6)));else rc=mix(sc+.3,vec3(.5),.5)*(.7+.3*step(.12,fract(h.y/.46)));
-        float open=step(.3,hs);rc*=mix(1.,.45,h.z/3.4);c=rc*.32;em=rc*vec3(1.,.84,.6)*(.1+1.15*uNight*open);if(t==ty&&vv.y>0.&&abs(fract(h.x/1.5)-.5)<.12)em+=vec3(1.,.9,.7)*2.*uNight*open;}}
-      if(y>2.42&&y<3.06)c=sc*(y>2.48&&y<3.?.95:1.5);}
+    if(shop){}
     else if(door){if(abs(x)<.62&&y<2.25)c=vec3(.82);if(abs(x)<.47&&y<2.08){float dq=floor(h21(vec2(hs,5.))*6.);c=dq<1.?vec3(.02,.022,.025):dq<2.?vec3(.03,.06,.12):dq<3.?vec3(.03,.09,.06):dq<4.?vec3(.25,.03,.03):dq<5.?vec3(.7):vec3(.16,.21,.24);c*=(abs(abs(x)-.22)<.15&&(abs(y-.5)<.28||abs(y-1.15)<.27))?.8:1.;if(y>1.5&&y<1.85&&abs(x)<.28)c=vec3(.2,.25,.28);}}
     else{bool S=wt>.5&&wt<1.5,Q=wt>1.5&&wt<2.5,A=wt>3.5&&wt<4.5,O=wt>5.5&&wt<6.5,G=wt>6.5;float y0=S?.72:Q?.95:A?1.05:G?1.:.9,y1=min(S?2.3:Q?2.02:A?max(2.25,sh-1.05):G?2.7:2.12,sh-(S?.42:.3));hw=S?min(.5,bw*.3):Q?min(.52,bw*.3):A?min(.56,bw*.32):O?bw*.44:G?min(1.1,bw*.4):min(.72,bw*.32);
       float ix=hw-abs(x),top=A?y1+sqrt(max(0.,hw*hw-x*x)):y1,iy=min(y-y0,top-y);
@@ -215,6 +211,17 @@ const wallMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), [['vec4
   if(k<2.5&&em.r+refl<=0.){if(fQ&&H<90.&&min(p.x,L-p.x)<(mod(floor(p.y/.32),2.)<.5?.46:.28)&&step(.06,fract(p.y/.32))>.5)c=mix(c,vec3(.62,.56,.46),.8);
     if(fB&&H<90.){float sh=H/max(1.,fl0),y=mod(p.y+.1,sh);if(p.y>1.&&y<.17)c=mix(c,vec3(.62,.56,.46),.75);}}
   if(k==8.){float bx=L>1.5?L/max(1.,floor(L/.9)):L,by=H>1.5?H/max(1.,floor(H/.95)):H;vec2 q=vec2(mod(p.x,bx),mod(p.y,by));bool fr=st<8.&&(min(q.x,bx-q.x)<.045||min(q.y,by-q.y)<.05);if(fr)c=vec3(.8);else{refl=1.;c*=.8+.4*vn(p*.7);if(st<8.)em=vec3(1.,.78,.5)*step(.35,hs)*uNight*.7;}}
+  if(k==9.){vec3 sc=c;float ty=floor(hs*8.),rn=fract(hs*8.);refl=.7;vec3 wN=normalize(v_N),d=vec3(-wN.z,0.,wN.x),vv=vec3(dot(V,d),V.y,max(-dot(V,wN),.02));float rw=max(L,2.4),px=clamp(p.x,0.,rw),y=p.y;float tx=(vv.x>0.?rw-px:-px)/(abs(vv.x)<1e-4?1e-4:vv.x),tt=(vv.y>0.?2.7-y:-y)/(abs(vv.y)<1e-4?1e-4:vv.y),dp=ty==6.?.5:ty==1.||ty==5.?2.2:3.4,tz=dp/vv.z,t=min(tx,min(tt,tz));vec3 h=vec3(px,y,0.)+vv*t,rc;
+    if(t==tz){float cw=ty==2.?.07:ty==0.?.3:.42,ch=ty==2.?.34:.46;vec2 g=vec2(h.x/cw,h.y/ch),gi=floor(g),gf=fract(g);float hh=h21(gi+rn*31.);vec3 q=vec3(h21(gi+1.),h21(gi+5.),h21(gi+9.));
+      if(ty<1.||ty==2.)rc=gf.y<.09?vec3(.32,.22,.14):(gf.x<.88&&gf.y<(ty==2.?.62+.25*hh:.3+.6*hh)?.14+.62*q:vec3(.17,.14,.11));
+      else if(ty<2.){vec2 m=vec2(mod(h.x,.85)-.42,h.y-.35);rc=sc*.35+.42;if(abs(m.x)<.2*(1.-.25*smoothstep(.5,.9,m.y))&&m.y>0.&&m.y<1.05)rc=.18+.65*vec3(h21(vec2(floor(h.x/.85),1.)),h21(vec2(floor(h.x/.85),step(.55,m.y)+3.)),h21(vec2(floor(h.x/.85),7.)));if(length(m-vec2(0.,1.22))<.1)rc=vec3(.6,.5,.42);}
+      else if(ty<4.){vec2 m=vec2(mod(h.x,1.3)-.65,h.y);rc=vec3(.78,.74,.72);if(abs(m.x)<.36&&m.y>.95&&m.y<2.)rc=abs(m.x)>.32||m.y<1.||m.y>1.95?vec3(.9):vec3(.5,.6,.66);if(abs(m.x)<.26&&m.y>.35&&m.y<.92)rc=sc*.6+.05;}
+      else if(ty<5.){rc=vec3(.66,.62,.56);if(h.y>1.75&&h.y<2.4&&fract(h.x/1.1)<.92)rc=mod(floor(h.y/.09),2.)<.5&&fract(h.x/1.1)>.1&&fract(h.x/1.1)<.75?vec3(.95,.93,.85):sc*.5+.06;if(h.y<1.05)rc=h.y>.98?vec3(.8):vec3(.5,.53,.55);}
+      else if(ty<6.){rc=vec3(.22,.3,.18);if(h.y<1.7){vec2 g2=vec2(h.x/.13,h.y/.13),fi=floor(g2);if(length(fract(g2)-.5)<.42)rc=h21(fi)<.4?vec3(.16,.36,.1):.35+.6*vec3(h21(fi+2.),h21(fi+4.)*.6,h21(fi+6.));}}
+      else if(ty<7.)rc=vec3(.72,.71,.67)*(.8+.2*step(.18,fract(h.x/.11)));
+      else{rc=vec3(.42,.3,.22);if(h.y<1.05){float a=mod(h.x,1.5)-.75;rc=abs(a)<.42&&h.y>.68&&h.y<.76?vec3(.9,.88,.82):abs(abs(a)-.55)<.14&&h.y<.95?vec3(.2,.13,.09):vec3(.28,.2,.15);}else if(fract(h.x/1.7)>.3&&fract(h.x/1.7)<.7&&h.y>1.35&&h.y<1.95)rc=vec3(.75,.6,.35);}}
+    else if(t==tt)rc=vv.y>0.?vec3(.78):vec3(.36,.29,.22)*(.8+.3*step(.5,fract(h.x*1.6)));else rc=mix(sc+.2,vec3(.55),.5);
+    float open=step(.22,rn);rc*=mix(1.,.5,h.z/3.4);c=rc*.34;em=rc*vec3(1.,.86,.64)*(.14+1.15*uNight*open);if(t==tt&&vv.y>0.&&abs(fract(h.x/1.5)-.5)<.12)em+=vec3(1.,.9,.7)*1.6*uNight*open;if(ty<6.&&y<.95&&rn>.5){float s=mod(p.x,.7);if(abs(s-.35)<.13&&y<.55+.4*h21(vec2(floor(p.x/.7),rn))){vec3 q=vec3(h21(vec2(floor(p.x/.7),2.)),h21(vec2(floor(p.x/.7),4.)),h21(vec2(floor(p.x/.7),6.)));c=q*.5;em=q*.12;refl=.5;}}}
   if(k<4.5&&em.r+refl<=0.){c*=mix(.66,1.,smoothstep(0.,1.3,p.y+.35*vn(p*1.7)));if(k!=3.)c*=mix(.72,1.,smoothstep(0.,.42,H-p.y));c*=.93+.14*vn(vec2(p.x*2.2,p.y*.25)+hs*20.);c*=1.-.14*uWet;}
   if(k==6.){float row=p.y/.32;float off=.5*mod(floor(row),2.);vec2 q=vec2(p.x/.28+off,row);c*=.86+.22*vn(p*.6+hs*30.);c=mix(c,c*(.8+.35*h21(floor(q)+hs))*mix(.7,1.,smoothstep(0.,.25,fract(row))),1.-smoothstep(.03,.12,fw));c=mix(c,c*vec3(.82,.92,.6),smoothstep(.5,.85,vn(p*1.3+hs*9.))*.7);if(H<90.&&H-p.y<.13)c=mix(c,vec3(.23,.12,.085),.7);c*=1.-.3*uWet;refl=.12+uWet*.4;}
   diffuseColor.rgb=c;totalEmissiveRadiance+=em;}`);
@@ -299,8 +306,8 @@ const shopAt = {}, placed = [];
 const shopLights = []; // light spilling from shop windows after dark
 function buildSigns() {
   const PAL = [['#fff', '#23403a'], ['#fff', '#5b1f2c'], ['#2a1d18', '#e9dcc0'], ['#fff', '#1f3557'], ['#f6e6a8', '#1f2220'], ['#fff', '#6a3d72'], ['#20302a', '#d6e2d3']];
-  for (const [n, x, z, bi] of W.p) { if (FACTS[bi] && FACTS[bi].nosign) { const e = EDGES[bi].e; let q = on(e, .5, 2.2, 0); if (bi === 0) { const g = near(0, 147.7, 65.25); q = on(g, .5, 2.2, 0); } shopAt[n] = [q[0], q[2]]; continue; }
-    let best = null, bs = 1e9; buildG.near(x, z, bi < 0 ? 14 : 1, b => { if (bi >= 0 && b.i !== bi) return; for (let i = 0; i < b.r.length; i++) { const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L < 2.2) continue; const nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; const rd = nearRoad(mx + nx * 3, mz + nz * 3, 30, r => r.c < 4 || r.c === 7); const t = { ax: p[0], az: p[1], bx: q[0], bz: q[1] }; const dp = bi < 0 ? segDist(x, z, t) * 1.5 : 0; const sc = (rd ? rd.d : 40) + dp - Math.min(L, 9) * .5 + (buildingAt(mx + nx * .8, mz + nz * .8) ? 60 : 0); if (sc < bs) { bs = sc; best = { b, p, q, L, nx, nz, d: rd ? rd.d : 40, tt: bi < 0 ? clamp(t.t, .2, .8) : .5 }; } } });
+  for (const [n, x, z, bi] of W.p) { if (DONE[n]) { shopAt[n] = DONE[n]; continue; } if (FACTS[bi] && FACTS[bi].nosign) { const e = EDGES[bi].e; let q = on(e, .5, 2.2, 0); if (bi === 0) { const g = near(0, 147.7, 65.25); q = on(g, .5, 2.2, 0); } shopAt[n] = [q[0], q[2]]; continue; }
+    const best = bestWall(x, z, bi);
     if (!best) continue; { const x = lerp(best.p[0], best.q[0], best.tt), z = lerp(best.p[1], best.q[1], best.tt); if (placed.some(q => hyp(q[0] - x, q[1] - z) < 3.6)) { shopAt[n] = [x + best.nx * 2.2, z + best.nz * 2.2]; continue; } placed.push([x, z]); }
     const jay = n === "Jay's Place", fs = best.b.sf && SHOP[best.b.sf[Math.min(best.b.sf.length - 1, Math.floor((best.p[0] > best.q[0] ? 1 - best.tt : best.tt) * best.b.sf.length))]], s = sign(jay ? "JAY'S PLACE  Fish & Chips" : n, ...(jay ? ['#ffd23f', '#6d1220'] : fs ? [col(fs).g > .3 ? '#1c1f24' : '#f4efe0', fs] : pick(PAL, (n.length * 7 + n.charCodeAt(1)) % 97 / 97))), w = jay ? 5.8 : Math.min(best.L * .9, n.length > 28 ? 8.5 : 3.8), h = w / s.asp, e = best, cx = lerp(e.p[0], e.q[0], e.tt), cz = lerp(e.p[1], e.q[1], e.tt), y = Math.min(2.72, e.b.h - .3); board(s, cx + e.nx * .1, y, cz + e.nz * .1, e.nx, e.nz, w, h); shopLights.push([cx + e.nx * 1.5, 2.3, cz + e.nz * 1.5]); shopAt[n] = [cx + e.nx * 2.2, cz + e.nz * 2.2];
   }
