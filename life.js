@@ -98,6 +98,6 @@ function stepLife(dt) {
 }
 function lifePrompt() { // [words, action], or nothing
   if (P.home) return P.sit ? null : homePrompt();
-  if (P.car || P.sit) return null; if (hyp(CASHM.x - P.x, CASHM.z - P.z) < 1.8) return ['Use the cash machine', () => bankMenu(false)]; if (hyp(HUB.x - P.x, HUB.z - P.z) < 2.2) return ['Go into the Banking Hub', () => bankMenu(true)]; if (gotSafe() && hyp(SAFE.x - P.x, SAFE.z - P.z) < 2.4) return ['Go into the safehouse', () => goIn()]; return null;
+  if (P.car || P.sit) return null; if (hyp(CASHM.x - P.x, CASHM.z - P.z) < 1.8) return ['Use the cash machine', () => bankMenu(false)]; if (hyp(HUB.x - P.x, HUB.z - P.z) < 2.2) return ['Go into the Banking Hub', () => bankMenu(true)]; if (gotSafe() && hyp(SAFE.x - P.x, SAFE.z - P.z) < 2.4) return ['Go into the safehouse', () => goIn()]; if (P.y < .3) { const d = nearDoor(1.3); if (d) return [`Go into ${d.say}`, () => enterShop(d)]; } return null;
 }
 const nearDog = () => gotSafe() && !P.car && (dog.mode === 'home' || dog.mode === 'with') && hyp(dog.x - P.x, dog.z - P.z) < 2.3 && hyp(P.vx, P.vz) < .4 && (dog.mode === 'home' || Math.abs(ang(Math.atan2(dog.x - P.x, dog.z - P.z) - P.h)) < 1); // when he is with you, turn to him

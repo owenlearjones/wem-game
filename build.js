@@ -24,7 +24,7 @@ function addSeg(g, a, b, o) { const s = Object.assign({ ax: a[0], az: a[1], bx: 
 // ---------- decoded data ----------
 const HW = [3.5, 3.1, 2.7, 2.4, 1.8, 1.4, .8, 2.3]; // half widths by road class
 const roads = W.r.map(([c, n, one, priv, p]) => ({ c, name: n < 0 ? '' : W.n[n], one, priv, p: dec(p) }));
-const buildings = W.b.map(([k, lv, r, ro], i) => ({ i, k, lv, r: dec(r), ro, h: 0, hs: R() })); buildings.push(jaysBuilding());
+const buildings = W.b.map(([k, lv, r, ro], i) => ({ i, k, lv, r: dec(r), ro, h: 0, hs: R() })); jaysBuilding();
 const areas = W.a.map(([k, r]) => ({ k, r: dec(r) }));
 const rails = W.rail.map(dec);
 for (const [w, p] of W.w) { const q = dec(p); for (let i = 1; i < q.length; i++) addSeg(waterG, q[i - 1], q[i], { hw: w / 20 }); }
@@ -302,7 +302,10 @@ function board(s, x, y, z, nx, nz, w, h) { // facing normal (nx,nz)
   const rx = nz * w / 2, rz = -nx * w / 2, P = [[x - rx, y - h / 2, z - rz], [x + rx, y - h / 2, z + rz], [x + rx, y + h / 2, z + rz], [x - rx, y + h / 2, z - rz]], U = [[s.x, s.y - s.h], [s.x + s.w, s.y - s.h], [s.x + s.w, s.y], [s.x, s.y]];
   for (const i of [0, 1, 2, 0, 2, 3]) { signM.p.push(...P[i]); signM.n.push(nx, 0, nz); signM.u.push(...U[i]); }
 }
-const shopAt = {}, placed = [];
+const shopAt = {}, placed = [], PLATES = [];
+function wallPlate(a, dx, dz, g, hw) { // in tight streets the nameplate is screwed to the wall, clear of any shopfront
+  const ox = dz * g, oz = -dx * g; let best = null, bs = 1e9; for (const k of [3, 6, 9]) { const px = a[0] + dx * k, pz = a[1] + dz * k; solidG.near(px, pz, hw + 5, s => { if (s.t !== 'b' || s.nx === undefined || s.nx * ox + s.nz * oz > -.9) return; const L = hyp(s.bx - s.ax, s.bz - s.az); if (L < 2.6) return; const tx = (s.bx - s.ax) / L, tz = (s.bz - s.az) / L, m = clamp((px - s.ax) * tx + (pz - s.az) * tz, 1.1, L - 1.1), x = s.ax + tx * m, z = s.az + tz * m, al = (x - a[0]) * dx + (z - a[1]) * dz, out = (x - a[0]) * ox + (z - a[1]) * oz; if (al < 1 || al > 14 || out < hw + .2 || out > hw + 3.4 || onRoad(x, z, 0)) return; for (const t of [-.9, 0, .9]) if (buildingAt(x + tx * t + s.nx * .3, z + tz * t + s.nz * .3)) return; const b = buildingAt(x - s.nx * .4, z - s.nz * .4); if (!b || b.h < 3) return; if (DOORS.some(d => hyp(d.x - x, d.z - z) < (d.m1 - d.m0) / 2 + 1 && d.e.nx * s.nx + d.e.nz * s.nz > .9)) return; const sc = al + out * .5; if (sc < bs) { bs = sc; best = { x, z, nx: s.nx, nz: s.nz }; } }); } return best;
+}
 const shopLights = []; // light spilling from shop windows after dark
 function buildSigns() {
   const PAL = [['#fff', '#23403a'], ['#fff', '#5b1f2c'], ['#2a1d18', '#e9dcc0'], ['#fff', '#1f3557'], ['#f6e6a8', '#1f2220'], ['#fff', '#6a3d72'], ['#20302a', '#d6e2d3']];
@@ -313,7 +316,7 @@ function buildSigns() {
   }
   const by = new Map(); for (const r of roads) if (r.name) { if (!by.has(r.name)) by.set(r.name, []); by.get(r.name).push(r); } streets = by;
   for (const [n, l] of by) { const s = sign(n, '#17140f', '#f6f4ec', 1), ends = []; for (const r of l) for (const e of [[r.p[0], r.p[1]], [r.p[r.p.length - 1], r.p[r.p.length - 2]]]) { const nd = node(e[0]); if (nd.adj.some(a => a.r.name !== n && a.r.c < 5)) ends.push([...e, r]); }
-    let c = 0; for (const [a, b, r] of ends) { if (c > 2) break; const L = hyp(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, o = HW[r.c] + 2.1; let done = false; for (const g of [1, -1]) { if (done) break; const x = a[0] + dx * 6.5 + dz * o * g, z = a[1] + dz * 6.5 - dx * o * g; if (onRoad(x, z, .3) || buildingAt(x, z)) continue; done = true; c++; const nx = dz * g, nz = -dx * g; board(s, x - nx * .03, .75, z - nz * .03, -nx, -nz, 1.9, .24); board(s, x + nx * .03, .75, z + nz * .03, nx, nz, 1.9, .24); for (const k of [-.75, .75]) { M.at(x, z); M.box(x + dx * k, z + dz * k, 0, .035, .035, 0, .9, col('#3a3a3a'), 7, 0, 1); } } } }
+    let c = 0; for (const [a, b, r] of ends) { if (c > 2) break; const L = hyp(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, o = HW[r.c] + 2.1; let done = false; for (const g of [1, -1]) { if (done) break; const W1 = wallPlate(a, dx, dz, g, HW[r.c]); if (W1) { done = true; c++; board(s, W1.x + W1.nx * .07, 2.62, W1.z + W1.nz * .07, W1.nx, W1.nz, 1.7, .21); PLATES.push([n, W1.x, W1.z, 1]); continue; } const x = a[0] + dx * 6.5 + dz * o * g, z = a[1] + dz * 6.5 - dx * o * g; if (onRoad(x, z, .3) || [-1.1, -.55, 0, .55, 1.1].some(t => [-.3, 0, .3].some(w => buildingAt(x + dx * t + dz * w, z + dz * t - dx * w)))) continue; done = true; c++; PLATES.push([n, x, z, 0]); const nx = dz * g, nz = -dx * g; board(s, x - nx * .03, .75, z - nz * .03, -nx, -nz, 1.9, .24); board(s, x + nx * .03, .75, z + nz * .03, nx, nz, 1.9, .24); for (const k of [-.75, .75]) { M.at(x, z); M.box(x + dx * k, z + dz * k, 0, .035, .035, 0, .9, col('#3a3a3a'), 7, 0, 1); } } } }
   const st = sign('Wem', '#1c1c1c', '#ffffff'); for (const [x, z] of [[416, -52], [428, -82]]) { const d = railDir(x, z); for (const g of [1, -1]) board(st, x + d[1] * .04 * g, 2.1, z - d[0] * .04 * g, d[1] * g, -d[0] * g, 2.8, .35); M.at(x, z); M.box(x, z, 0, .05, .05, 0, 1.95, col('#444'), 7, 0, 1); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(signM.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(signM.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(signM.u, 2)); const tx = new T.CanvasTexture(sigC); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
   return new T.Mesh(g, new T.MeshLambertMaterial({ map: tx, side: T.DoubleSide }));
@@ -341,7 +344,7 @@ function carGeos() {
   return [hatch, estate, van, tractor];
 }
 const CAR = [{ n: 'hatchback', top: 33, acc: 7.5, L: 2, w: .9, turn: 2.1 }, { n: 'estate car', top: 37, acc: 7, L: 2.3, w: .92, turn: 1.95 }, { n: 'van', top: 29, acc: 5.5, L: 2.6, w: 1, turn: 1.7 }, { n: 'tractor', top: 13, acc: 5, L: 1.9, w: 1.1, turn: 1.7 }];
-const KEEPOUT = [[-44, -88, 7], [140.5, 62, 6], [-480, -64, 6], [975, 176, 13], [985, 172, 13]]; // left clear for chargers, the cash machine, the safehouse drive and trailers
+const KEEPOUT = [[-1.6, 20, 6], [-44, -88, 7], [140.5, 62, 6], [-480, -64, 6], [975, 176, 13], [985, 172, 13]]; // left clear for chargers, the cash machine, the safehouse drive and trailers
 function roomFor(x, z, h, w = 1.1) { // is there space here for a parked car, clear of buildings, walls and posts?
   const s = Math.sin(h), c = Math.cos(h); let ok = true; for (const f of [-2.7, -1.35, 0, 1.35, 2.7]) for (const l of [-w, 0, w]) if (buildingAt(x + s * f + c * l, z + c * f - s * l)) return false;
   for (const f of [-1.8, 0, 1.8]) solidG.near(x + s * f, z + c * f, 2, g => { if (ok && segDist(x + s * f, z + c * f, g) < w + .1 + (g.w || 0)) ok = false; }); return ok;
