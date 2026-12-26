@@ -58,37 +58,56 @@ function route(x0, z0, x1, z1) {
 }
 
 // ---------- shared GLSL ----------
-const uni = { uNight: { value: 0 }, uTime: { value: 0 }, uWet: { value: 0 } };
+const uni = { uNight: { value: 0 }, uTime: { value: 0 }, uWet: { value: 0 }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color(1, 1, 1) }, uTop: { value: new T.Color() }, uHor: { value: new T.Color() }, uGlow: { value: new T.Color() }, uMist: { value: 0 }, uCld: { value: 0 }, uP: { value: new T.Vector3() }, uL: { value: Array.from({ length: 6 }, () => new T.Vector3(0, -999, 0)) } };
 const NOISE = `
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 `;
-function patch(mat, attrs, vbody, fbody) {
+const USED = `uniform float uNight,uTime,uWet,uMist,uCld;uniform vec3 uSun,uSunC,uTop,uHor,uGlow,uP;uniform vec3 uL[6];varying vec3 v_W,v_N;`;
+const LIGHTS = `
+vec3 skyR(vec3 r){float y=max(r.y,0.);vec3 c=mix(uHor,uTop,pow(y,.5));if(r.y<0.)c*=.45;float s=max(dot(r,uSun),0.);return c+uGlow*pow(s,8.)*.5+uSunC*pow(s,500.)*7.;}
+`;
+// Every solid surface shares this lighting: sky reflections, lamp light, cloud shadow, leaf glow and sunlit mist.
+function patch(mat, attrs, vbody, fbody, leaf) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni);
     const v = attrs.map(([t, n]) => `varying ${t} v_${n};`).join('\n');
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + attrs.map(([t, n, own]) => own ? '' : `attribute ${t} ${n};`).join('\n') + '\n' + v)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vbody);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight,uTime,uWet;\n' + v + NOISE)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + fbody);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + USED + '\n' + attrs.map(([t, n, own]) => own ? '' : `attribute ${t} ${n};`).join('\n') + '\n' + v)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vbody}
+      vec4 w4=vec4(transformed,1.);vec3 wn=objectNormal;\n#ifdef USE_INSTANCING\nw4=instanceMatrix*w4;wn=mat3(instanceMatrix)*wn;\n#endif\nv_W=(modelMatrix*w4).xyz;v_N=mat3(modelMatrix)*wn;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + USED + '\n' + v + NOISE + LIGHTS)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      float refl=0.,thru=0.;vec3 rN=normalize(v_N),V=normalize(v_W-cameraPosition);${leaf ? '' : 'if(dot(rN,V)>0.)rN=-rN;'}
+      ${fbody}
+      diffuseColor.rgb*=1.-uCld*smoothstep(.42,.66,vn(v_W.xz*.0055+uTime*vec2(.011,.006)));
+      if(refl>0.)totalEmissiveRadiance+=skyR(reflect(V,rN))*(.05+.95*pow(1.-max(dot(-V,rN),0.),5.))*refl;
+      if(uNight>.02){vec3 lt=vec3(0.);for(int i=0;i<6;i++){vec3 d=uL[i]-v_W;float q=dot(d,d);if(q<420.){float a=smoothstep(420.,140.,q)/(1.+q*.028);vec3 nd=normalize(d);lt+=a*(max(dot(rN,nd),0.)*.9+.1);if(refl>0.)totalEmissiveRadiance+=vec3(1.,.66,.34)*pow(max(dot(reflect(V,rN),nd),0.),46.)*smoothstep(420.,220.,q)*refl*uNight*2.6;}}totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.66,.36)*(lt/(1.+lt*1.5))*uNight*2.1;}
+      if(thru>0.)totalEmissiveRadiance+=diffuseColor.rgb*uSunC*thru*pow(max(dot(V,uSun),0.),3.);`)
+      .replace('#include <fog_fragment>', `
+      #ifdef USE_FOG
+      float ff=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);ff=max(ff,uMist*(1.-exp(-vFogDepth*.014))*exp(-max(v_W.y,0.)*.11));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+uGlow*pow(max(dot(V,uSun),0.),6.)*.35,ff);
+      #endif`);
+    if (leaf) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
-  mat.customProgramCacheKey = () => fbody; return mat;
+  mat.customProgramCacheKey = () => vbody + fbody + !!leaf; return mat;
 }
+const stdMat = (fbody, opts = {}, vbody = '', leaf = false) => patch(new T.MeshLambertMaterial({ vertexColors: true, ...opts }), [], vbody, fbody, leaf);
 
-// ---------- ground: painted in order, after the buildings, without writing depth, so layers never flicker ----------
-const groundMat = patch(new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), [['vec3', 'aG'], ['vec2', 'wp', 1]],
+// ---------- ground: flat layers drawn top one first; the stencil then hides the lower ones, so each pixel is shaded once ----------
+const groundMat = patch(new T.MeshLambertMaterial({ vertexColors: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp }), [['vec3', 'aG'], ['vec2', 'wp', 1]],
   'v_aG=aG;v_wp=position.xz;', `{
   float k=v_aG.x;vec2 p=v_wp;vec3 c=diffuseColor.rgb;float far=smoothstep(.02,.35,fwidth(p.x)+fwidth(p.y));
   float n=vn(p*.05)*.6+vn(p*.35)*.4;
-  if(k<.5){c*=.93+.1*n+(.09*h21(floor(p*28.))-.045)*(1.-far);c*=1.-.35*uWet;}
-  else if(k<1.5){c*=.8+.36*n;c*=1.+(.3*vn(p*9.)-.15)*(1.-far);}
-  else if(k<2.5){c*=.86+.26*n;c*=1.+.05*sin(dot(p,vec2(.9,.44))*.7);c*=1.+(.26*vn(p*7.)-.13)*(1.-far);}
-  else if(k<3.5){float w=vn(p*.9+uTime*.35)+vn(p*2.1-uTime*.5);c*=.75+.3*w;c+=vec3(.1,.13,.15)*smoothstep(1.35,1.7,w);}
+  if(k<.5){float g1=h21(floor(p*34.)),pt=vn(p*.11+7.);c*=.84+.2*n+(.3*g1-.15)*(1.-far);c*=1.-.13*smoothstep(.6,.63,pt)*(1.-far);float cr=abs(vn(p*.7)-.5)+.03*vn(p*9.);c*=1.-.3*smoothstep(.022,.008,cr)*(1.-far)*step(.5,vn(p*.05+3.));
+    float pd=smoothstep(.5,.6,vn(p*.16)+.22*vn(p*.7)-.1)*smoothstep(.15,.7,uWet);c*=1.-.42*uWet-.25*pd;refl=(uWet*.22+pd*.75)*(1.-.35*far);rN=normalize(vec3((vn(p*7.+uTime*2.6)-.5)*(.05+.05*uWet),1.,(vn(p*7.+9.-uTime*2.3)-.5)*(.05+.05*uWet)));}
+  else if(k<1.5){c=mix(c,c*vec3(1.28,1.08,.7),smoothstep(.45,.8,vn(p*.13+4.))*.6);c*=.72+.42*n;c*=1.+(.6*vn(p*11.)-.3+.3*h21(floor(p*42.))-.15)*(1.-far);c*=1.-.15*uWet;}
+  else if(k<2.5){c*=.86+.26*n;c*=1.+.05*sin(dot(p,vec2(.9,.44))*.7);c=mix(c,c*vec3(1.35,1.12,.62),smoothstep(.4,.8,vn(p*.045+2.))*.55);c*=1.+(.55*vn(p*8.)-.28+.26*h21(floor(p*38.))-.13)*(1.-far);c*=1.-.15*uWet;}
+  else if(k<3.5){float w=vn(p*.9+uTime*.35)+vn(p*2.1-uTime*.5);c*=.3+.12*w;refl=1.;rN=normalize(vec3((vn(p*1.7+uTime*.7)-.5)*.22,1.,(vn(p*1.7+5.-uTime*.6)-.5)*.22));}
   else if(k<4.5){vec2 q=p/vec2(210.,160.);q.x+=.5*mod(floor(q.y),2.)+.12*sin(q.y*3.);vec2 f=fract(q);float h=h21(floor(q));
     c=mix(vec3(.13,.24,.06),h>.6?vec3(.36,.36,.13):vec3(.2,.34,.09),h);c*=.85+.3*n;
     float e=min(min(f.x,1.-f.x)*210.,min(f.y,1.-f.y)*160.);c=mix(vec3(.045,.09,.03),c,smoothstep(1.5,3.5,e));}
   else if(k<5.5){c*=.8+.4*h21(floor(p*7.));float s=step(.6,fract(v_aG.y/.7))*step(abs(v_aG.z),1.3);c=mix(c,vec3(.13,.1,.08),mix(s,.4*step(abs(v_aG.z),1.3),far));}
-  else{vec2 f=fract(p/.75);float j=step(.04,f.x)*step(.04,f.y);c*=mix(mix(.72,1.,j),.96,far)*(.92+.12*h21(floor(p/.75)));c*=1.-.3*uWet;}
+  else{vec2 f=fract(p/.75);float j=step(.04,f.x)*step(.04,f.y);c*=mix(mix(.72,1.,j),.96,far)*(.92+.12*h21(floor(p/.75)));c*=mix(1.,.86+.2*vn(p*2.3)-.1*smoothstep(.62,.7,vn(p*1.1+3.)),1.-far*.7);c*=1.-.38*uWet;refl=uWet*.28;}
   diffuseColor.rgb=c;}`);
 const gp = [], gc = [], ga = [];
 function gTri(a, b, c, C, k, u) { // u: optional [along,across] for each corner
@@ -132,6 +151,7 @@ function buildGround() {
     for (let s = 1.5; s + 2 < L; s += 6) ribbon([[a[0] + dx * s, a[1] + dz * s], [a[0] + dx * (s + 2.2), a[1] + dz * (s + 2.2)]], .06, white, 0);
   }
   for (const r of rails) for (const o of [-.72, .72]) ribbon(offsetLine(r, o), .05, col('#b9b3ac'), 0);
+  for (const a of [gp, gc, ga]) for (let i = 0, j = a.length - 9; i < j; i += 9, j -= 9) for (let k = 0; k < 9; k++) { const t = a[i + k]; a[i + k] = a[j + k]; a[j + k] = t; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); g.setAttribute('color', new T.Float32BufferAttribute(gc, 3)); g.setAttribute('aG', new T.Float32BufferAttribute(ga, 3));
   const n = new Float32Array(gp.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new T.BufferAttribute(n, 3));
   const m = new T.Mesh(g, groundMat); m.receiveShadow = true; m.renderOrder = 50; m.frustumCulled = false; return m;
@@ -156,15 +176,19 @@ const wallMat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.Do
   if((k==1.||k==2.)&&L>1.7){
     float ns=max(1.,floor(H/2.55+.05)),sh=H/ns,fl=floor(p.y/sh),y=p.y-fl*sh,nb=max(1.,floor(L/2.9)),bw=L/nb,b=floor(p.x/bw),x=p.x-(b+.5)*bw,hw=min(.62,bw*.32);float r=h21(vec2(b+hs*91.,fl+hs*37.));
     bool shop=k==2.&&fl<.5;bool door=!shop&&fl<.5&&b==floor(hs*nb*.999);
-    if(shop){vec3 sc=.05+.3*vec3(h21(vec2(hs,1.)),h21(vec2(hs,2.)),h21(vec2(hs,3.)));c=sc;if(y>.5&&y<2.35){float u=mod(p.x,1.5);bool fr=u<.09||y>2.27||y<.58||p.x>L-.12;c=fr?sc*1.5:mix(vec3(.05,.07,.09),vec3(.32,.4,.46),smoothstep(0.,1.6,y+x*.4)*.45);if(!fr)em=vec3(1.,.78,.48)*.55*uNight*step(.35,hs)*(.6+.4*vn(p*2.3));}
+    if(shop){vec3 sc=.05+.3*vec3(h21(vec2(hs,1.)),h21(vec2(hs,2.)),h21(vec2(hs,3.)));c=sc;if(y>.5&&y<2.35){float u=mod(p.x,1.5);bool fr=u<.09||y>2.27||y<.58||p.x>L-.12;if(fr)c=sc*1.5;else{refl=1.3;vec3 wN=normalize(v_N),d=vec3(-wN.z,0.,wN.x),vv=vec3(dot(V,d),V.y,max(-dot(V,wN),.02));float rw=min(L,4.5),px=mod(p.x,rw);float tx=(vv.x>0.?rw-px:-px)/(abs(vv.x)<1e-4?1e-4:vv.x),ty=(vv.y>0.?2.75-y:-y)/(abs(vv.y)<1e-4?1e-4:vv.y),tz=3.4/vv.z,t=min(tx,min(ty,tz));vec3 h=vec3(px,y,0.)+vv*t;vec3 rc;
+        if(t==tz){vec2 g=vec2(h.x/.34,h.y/.46);vec2 gi=floor(g),gf=fract(g);float hh=h21(gi+hs*31.);rc=gf.y<.1?vec3(.3,.22,.15):(gf.x<.86&&gf.y<.3+.6*hh?.18+.6*vec3(h21(gi+1.),h21(gi+5.),h21(gi+9.)):vec3(.2,.17,.14));if(h.y>2.)rc=sc+.25;}
+        else if(t==ty)rc=vv.y>0.?vec3(.75):vec3(.34,.27,.2)*(.8+.3*step(.5,fract(h.x*1.6)));else rc=mix(sc+.3,vec3(.5),.5)*(.7+.3*step(.12,fract(h.y/.46)));
+        float open=step(.3,hs);rc*=mix(1.,.45,h.z/3.4);c=rc*.32;em=rc*vec3(1.,.84,.6)*(.1+1.15*uNight*open);if(t==ty&&vv.y>0.&&abs(fract(h.x/1.5)-.5)<.12)em+=vec3(1.,.9,.7)*2.*uNight*open;}}
       if(y>2.5&&y<3.05)c=sc*.8;}
     else if(door){if(abs(x)<.62&&y<2.25)c=vec3(.82);if(abs(x)<.47&&y<2.08){c=.08+.45*vec3(h21(vec2(hs,5.)),h21(vec2(hs,6.))*.7,h21(vec2(hs,7.)));if(y>1.5&&y<1.85&&abs(x)<.28)c=vec3(.2,.25,.28);}}
     else{float y0=.92,y1=min(2.12,sh-.28);float ix=hw-abs(x),iy=min(y-y0,y1-y);
       if(abs(x)<hw+.1&&y<y0&&y>y0-.11)c=vec3(.6,.57,.52);if(st<.5&&abs(x)<hw+.12&&y>y1&&y<y1+.17)c*=.74;
       if(ix>0.&&iy>0.){bool fr=ix<.07||iy<.07||abs(x)<.03||(y>y1-.42&&y<y1-.37);
-        if(fr)c=vec3(.86,.86,.83);else{float cur=smoothstep(hw*.55,hw*.75,abs(x));c=mix(vec3(.05,.065,.085),vec3(.35,.44,.52),smoothstep(-.3,1.3,(y-y0)/1.2+x*.5)*.5);c=mix(c,vec3(.45,.4,.36),cur*.5*step(.4,r));em=mix(vec3(1.,.72,.38),vec3(.95,.85,.65),r)*step(.48,r)*uNight*(.7-.4*cur);}}}
+        if(fr)c=vec3(.86,.86,.83);else{float cur=smoothstep(hw*.55,hw*.75,abs(x));c=mix(vec3(.05,.065,.085),vec3(.35,.44,.52),smoothstep(-.3,1.3,(y-y0)/1.2+x*.5)*.5);c=mix(c*.55,vec3(.5,.46,.42),cur*.55*step(.4,r));c*=mix(.4,1.,smoothstep(0.,.2,y1-y))*mix(.6,1.,smoothstep(0.,.12,ix));refl=1.15*(1.-.5*cur);em=mix(vec3(1.,.6,.24),vec3(1.,.82,.56),r)*step(.48,r)*uNight*(1.25-.75*cur)*(.75+.35*(y-y0));}}}
   }
-  if(k==6.){float row=p.y/.32;float off=.5*mod(floor(row),2.);vec2 q=vec2(p.x/.28+off,row);c*=.86+.22*vn(p*.6+hs*30.);c=mix(c,c*(.8+.35*h21(floor(q)+hs))*mix(.7,1.,smoothstep(0.,.25,fract(row))),1.-smoothstep(.03,.12,fw));c*=1.-.3*uWet;}
+  if(k<4.5&&em.r+refl<=0.){c*=mix(.66,1.,smoothstep(0.,1.3,p.y+.35*vn(p*1.7)));if(k!=3.)c*=mix(.72,1.,smoothstep(0.,.42,H-p.y));c*=.93+.14*vn(vec2(p.x*2.2,p.y*.25)+hs*20.);c*=1.-.14*uWet;}
+  if(k==6.){float row=p.y/.32;float off=.5*mod(floor(row),2.);vec2 q=vec2(p.x/.28+off,row);c*=.86+.22*vn(p*.6+hs*30.);c=mix(c,c*(.8+.35*h21(floor(q)+hs))*mix(.7,1.,smoothstep(0.,.25,fract(row))),1.-smoothstep(.03,.12,fw));c=mix(c,c*vec3(.82,.92,.6),smoothstep(.5,.85,vn(p*1.3+hs*9.))*.7);c*=1.-.3*uWet;refl=.12+uWet*.4;}
   diffuseColor.rgb=c;totalEmissiveRadiance+=em;}`);
 class Mesher {
   constructor() { this.ch = new Map(); }
@@ -181,7 +205,7 @@ class Mesher {
   meshes(mat) { const g = new T.Group(); for (const o of this.ch.values()) { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(o.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(o.n, 3)); b.setAttribute('color', new T.Float32BufferAttribute(o.c, 3)); b.setAttribute('aW', new T.Float32BufferAttribute(o.w, 4)); b.setAttribute('aK', new T.Float32BufferAttribute(o.k, 3)); const m = new T.Mesh(b, mat); m.castShadow = m.receiveShadow = true; g.add(m); } return g; }
 }
 const BRICK = ['#93604e', '#9d6a55', '#875748', '#a67660', '#8f6555', '#9a6b5b', '#ab7f68'].map(col), RENDER = ['#e8e2d2', '#f0ede4', '#e6d9bd', '#dfd8cc', '#ead7c4'].map(col), TILE = ['#594740', '#66504a', '#4d4b4e', '#58565c', '#6e5348', '#4a474b'].map(col), CLAD = ['#8fa3a8', '#7d8f7f', '#a9aaa4', '#6f8796', '#b7b2a4'].map(col), STONE = col('#a88a76');
-const pick = (a, h) => a[Math.floor(h * 997) % a.length];
+const FASCIA = ['#dedcd5', '#2b2c2f'].map(col), pick = (a, h) => a[Math.floor(h * 997) % a.length];
 const M = new Mesher(), HALL = (W.p.find(p => p[0] === 'Wem Town Hall') || [])[3];
 function buildBuildings() {
   for (const b of buildings) {
@@ -218,6 +242,7 @@ function roofs(b, H, pit, RC, WC, st, hs) {
     const P = (l, d, y) => { const u = sw ? cu + d : cu + l, v = sw ? cv + l : cv + d; return [u * c - v * s, y, u * s + v * c]; }, N = (l, y, d) => { const m = hyp(l, y, d), u = (sw ? d : l) / m, v = (sw ? l : d) / m; return [u * c - v * s, y / m, u * s + v * c]; };
     const e = H - ov * sl, sr = hyp(w + ov, rh + ov * sl), x = hl + (hip ? ov : .06), k = b.k === 3 ? 7 : 6;
     for (const g of [-1, 1]) M.quad(P(-x, g * (w + ov), e), P(x, g * (w + ov), e), P(hl - ins, 0, H + rh), P(-hl + ins, 0, H + rh), N(0, w, g * rh), RC, [[0, 0], [2 * x, 0], [2 * x - ins, sr], [ins, sr]], len, sr, k, hs, 0);
+    for (const g of [-1, 1]) M.quad(P(-x, g * (w + ov), e - .17), P(x, g * (w + ov), e - .17), P(x, g * (w + ov), e), P(-x, g * (w + ov), e), N(0, 0, g), b.k === 3 ? RC : FASCIA[hs * 10 & 1], [[0, 0], [1, 0], [1, 1], [0, 1]], 1, 1, 7, hs, 1); // gutters
     for (const g of [-1, 1]) if (hip) M.tri(P(g * x, -w - ov, e), P(g * x, w + ov, e), P(g * (hl - ins), 0, H + rh), N(g * rh, ins || w, 0), RC, [0, 0], [2 * w, 0], [w, sr], len, sr, k, hs, 0);
     else M.tri(P(g * hl, -w, H), P(g * hl, w, H), P(g * hl, 0, H + rh), N(g, 0, 0), gab, [0, 0], [2 * w, 0], [w, rh], 2 * w, rh, b.k === 3 ? 7 : 0, hs, st);
     if (first && (b.k === 0 || b.k === 2 || (b.k === 7 && b.A < 240)) && w > 2) { const p = P((hl - .55 - ins) * (hs > .5 ? 1 : -1), 0, 0); M.box(p[0], p[2], a, .42, .34, H + rh - .6, H + rh + 1.05, st === 1 ? BRICK[2] : WC, 0, hs, 0, col('#2d2422')); }
@@ -226,9 +251,9 @@ function roofs(b, H, pit, RC, WC, st, hs) {
 }
 
 // ---------- hedges, walls, fences ----------
-const leafMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), [['vec3', 'lp', 1]], '#ifdef USE_INSTANCING\nv_lp=position*2.+instanceMatrix[3].xyz;\n#else\nv_lp=position;\n#endif', 'diffuseColor.rgb*=.72+.6*vn(v_lp.xz*2.3+v_lp.y*3.1)*(.7+.6*vn(v_lp.xy*7.));');
+const leafMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), [['vec3', 'lp', 1]], '#ifdef USE_INSTANCING\nv_lp=position*2.+instanceMatrix[3].xyz;\n#else\nv_lp=position;\n#endif', 'diffuseColor.rgb*=(.5+.75*vn(v_lp.xz*2.3+v_lp.y*3.1)*(.6+.8*vn(v_lp.xy*7.+v_lp.z*5.)))*mix(.55,1.,smoothstep(-.2,1.2,v_W.y));thru=.2;');
 const leafM = new Mesher(), hedgeTrees = [];
-function hedge(a, b, h, hw) { leafM.strip(a, b, hw, 0, h, pick([col('#3f6428'), col('#476c2b'), col('#38592a')], R()), 7, 0, 0); addSeg(solidG, a, b, { h, t: 'h', w: hw }); }
+function hedge(a, b, h, hw) { hedgeCards(a, b, h, hw); leafM.strip(a, b, hw, 0, h, pick([col('#3f6428'), col('#476c2b'), col('#38592a')], R()), 7, 0, 0); addSeg(solidG, a, b, { h, t: 'h', w: hw }); }
 function buildBarriers() {
   for (const [k, p] of W.h) { const q = dec(p); for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i]; if (k === 'tree_row') { const L = hyp(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < L; s += 8) hedgeTrees.push([lerp(a[0], b[0], s / L), lerp(a[1], b[1], s / L)]); } else if (k === 'hedge') hedge(a, b, 1.5, .45); else if (k === 'wall') { M.strip(a, b, .14, 0, 1.35, BRICK[2], 0, .3, 0); addSeg(solidG, a, b, { h: 1.35, t: 'w', w: .14 }); } else { M.strip(a, b, .04, 0, 1.25, col('#7a5f42'), 7, .3, 1); addSeg(solidG, a, b, { h: 1.25, t: 'f', w: .05 }); } } }
   const seen = new Set();
@@ -263,9 +288,9 @@ function buildTrees(scene) {
   for (const [x, z] of hedgeTrees) put(x + R() - .5, z + R() - .5, R() < .8 ? 0 : 1, .8 + R() * .7);
   const scatter = (r, per, kf, max = 400) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, z] of r) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, z); d = Math.max(d, z); } const n = Math.min(max * 3, (c - a) * (d - b) / per); for (let i = 0; i < n; i++) { const x = lerp(a, c, R()), z = lerp(b, d, R()); if (inPoly(r, x, z)) put(x, z, kf(), .7 + R() * .6); } };
   for (const a of areas) if (a.k === 'wood') scatter(a.r, 48, () => R() < .62 ? 0 : R() < .5 ? 1 : R() < .6 ? 2 : 3); else if (a.k === 'scrub') scatter(a.r, 30, () => R() < .15 ? 1 : 3); else if (a.k === 'park' || a.k === 'cemetery') scatter(a.r, 700, () => R() < .7 ? 0 : 2); else if (a.k === 'residential') scatter(a.r, 330, () => { const q = R(); return q < .55 ? 3 : q < .8 ? 1 : q < .92 ? 0 : 2; }, 120); else if (a.k === 'garden' || a.k === 'allotments') scatter(a.r, 60, () => 3);
-  const ch = new Map(), geos = treeGeos(1), far = treeGeos(0), m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), c = new T.Color();
+  const ch = new Map(), geos = [0, 1, 2, 3].map(k => cardTree(k, 40 + k)), far = treeGeos(0), m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), c = new T.Color();
   for (const s of spots) { const k = Math.floor(s[0] / 260) + ',' + Math.floor(s[1] / 260) + ',' + s[2]; if (!ch.has(k)) ch.set(k, []); ch.get(k).push(s); }
-  for (const l of ch.values()) { const im = new T.InstancedMesh(geos[l[0][2]], leafMat, l.length); l.forEach(([x, z, , s], i) => { m.compose(new T.Vector3(x, -.05, z), q.setFromAxisAngle(up, R() * 6.28), new T.Vector3(s, s * (.9 + R() * .25), s)); im.setMatrixAt(i, m); im.setColorAt(i, c.setHSL(.2 + R() * .06, .3, .72 + R() * .25)); }); im.receiveShadow = true; im.computeBoundingSphere(); im.cx = Math.floor(l[0][0] / 260) * 260 + 130; im.cz = Math.floor(l[0][1] / 260) * 260 + 130; const lo = im.lo = new T.InstancedMesh(far[l[0][2]], leafMat, l.length); lo.instanceMatrix = im.instanceMatrix; lo.instanceColor = im.instanceColor; lo.boundingSphere = im.boundingSphere; scene.add(im, lo); treeChunks.push(im); }
+  for (const l of ch.values()) { const im = new T.InstancedMesh(geos[l[0][2]], cardMat, l.length); l.forEach(([x, z, , s], i) => { m.compose(new T.Vector3(x, -.05, z), q.setFromAxisAngle(up, R() * 6.28), new T.Vector3(s, s * (.9 + R() * .25), s)); im.setMatrixAt(i, m); im.setColorAt(i, c.setHSL(.2 + R() * .06, .3, .72 + R() * .25)); }); im.receiveShadow = true; im.computeBoundingSphere(); im.cx = Math.floor(l[0][0] / 260) * 260 + 130; im.cz = Math.floor(l[0][1] / 260) * 260 + 130; const lo = im.lo = new T.InstancedMesh(far[l[0][2]], leafMat, l.length); lo.instanceMatrix = im.instanceMatrix; lo.instanceColor = im.instanceColor; lo.boundingSphere = im.boundingSphere; scene.add(im, lo); treeChunks.push(im); }
   return spots.length;
 }
 
@@ -282,12 +307,13 @@ function board(s, x, y, z, nx, nz, w, h) { // facing normal (nx,nz)
   for (const i of [0, 1, 2, 0, 2, 3]) { signM.p.push(...P[i]); signM.n.push(nx, 0, nz); signM.u.push(...U[i]); }
 }
 const shopAt = {}, placed = [];
+const shopLights = []; // light spilling from shop windows after dark
 function buildSigns() {
   const PAL = [['#fff', '#23403a'], ['#fff', '#5b1f2c'], ['#2a1d18', '#e9dcc0'], ['#fff', '#1f3557'], ['#f6e6a8', '#1f2220'], ['#fff', '#6a3d72'], ['#20302a', '#d6e2d3']];
   for (const [n, x, z, bi] of W.p) {
     let best = null, bs = 1e9; buildG.near(x, z, bi < 0 ? 14 : 1, b => { if (bi >= 0 && b.i !== bi) return; for (let i = 0; i < b.r.length; i++) { const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L < 2.2) continue; const nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; const rd = nearRoad(mx + nx * 3, mz + nz * 3, 30, r => r.c < 4 || r.c === 7); const t = { ax: p[0], az: p[1], bx: q[0], bz: q[1] }; const dp = bi < 0 ? segDist(x, z, t) * 1.5 : 0; const sc = (rd ? rd.d : 40) + dp - Math.min(L, 9) * .5 + (buildingAt(mx + nx * .8, mz + nz * .8) ? 60 : 0); if (sc < bs) { bs = sc; best = { b, p, q, L, nx, nz, d: rd ? rd.d : 40, tt: bi < 0 ? clamp(t.t, .2, .8) : .5 }; } } });
     if (!best) continue; { const x = lerp(best.p[0], best.q[0], best.tt), z = lerp(best.p[1], best.q[1], best.tt); if (placed.some(q => hyp(q[0] - x, q[1] - z) < 3.6)) { shopAt[n] = [x + best.nx * 2.2, z + best.nz * 2.2]; continue; } placed.push([x, z]); }
-    const s = sign(n, ...pick(PAL, (n.length * 7 + n.charCodeAt(1)) % 97 / 97)), w = Math.min(best.L * .9, 3.8), h = w / s.asp, e = best, cx = lerp(e.p[0], e.q[0], e.tt), cz = lerp(e.p[1], e.q[1], e.tt), y = Math.min(2.72, e.b.h - .3); board(s, cx + e.nx * .1, y, cz + e.nz * .1, e.nx, e.nz, w, h); shopAt[n] = [cx + e.nx * 2.2, cz + e.nz * 2.2];
+    const s = sign(n, ...pick(PAL, (n.length * 7 + n.charCodeAt(1)) % 97 / 97)), w = Math.min(best.L * .9, 3.8), h = w / s.asp, e = best, cx = lerp(e.p[0], e.q[0], e.tt), cz = lerp(e.p[1], e.q[1], e.tt), y = Math.min(2.72, e.b.h - .3); board(s, cx + e.nx * .1, y, cz + e.nz * .1, e.nx, e.nz, w, h); shopLights.push([cx + e.nx * 1.5, 2.3, cz + e.nz * 1.5]); shopAt[n] = [cx + e.nx * 2.2, cz + e.nz * 2.2];
   }
   const by = new Map(); for (const r of roads) if (r.name) { if (!by.has(r.name)) by.set(r.name, []); by.get(r.name).push(r); } streets = by;
   for (const [n, l] of by) { const s = sign(n, '#17140f', '#f6f4ec', 1), ends = []; for (const r of l) for (const e of [[r.p[0], r.p[1]], [r.p[r.p.length - 1], r.p[r.p.length - 2]]]) { const nd = node(e[0]); if (nd.adj.some(a => a.r.name !== n && a.r.c < 5)) ends.push([...e, r]); }
