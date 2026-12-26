@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Wem open world</title>
-<meta name="claude:search" content="A 3D open world browser game set in the market town of Wem, Shropshire, built from real street map data. A crime story with two endings follows Danny, who takes work from Jay at an invented chip shop, with parcels to deliver, police chases and food to buy. Players also walk, drive cars and tractors, find sweet peas, discover landmarks and do taxi and time trial jobs. Red-brick town with day, night and rain, in the manner of a GTA-style driving sandbox.">
+<meta name="claude:search" content="A 3D open world browser game set in the market town of Wem, Shropshire, built from real street map data. A crime story with two endings follows Danny, a character players can restyle and rename, who takes work from Jay at an invented chip shop, with parcels to deliver, police chases and food to buy. Players also walk, drive cars and tractors, find sweet peas, discover landmarks and do taxi and time trial jobs. Red-brick town with day, night and rain, in the manner of a GTA-style driving sandbox.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
 <style>
@@ -24,10 +24,10 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 #speed small{display:block;font-size:15px;font-weight:700}
 #prompt{left:50%;bottom:92px;transform:translateX(-50%);background:var(--plate);border-radius:6px;padding:9px 16px 6px;font-weight:700;text-align:center;max-width:min(520px,90vw)}
 #prompt b{background:var(--plum);color:#fff;border-radius:4px;padding:4px 9px 1px;margin-right:9px}
-#job{top:14px;left:50%;transform:translateX(-50%);background:var(--plate);border-radius:6px;padding:9px 18px 7px;text-align:center;font-weight:700;max-width:46vw}
-#job b{display:block;font-size:30px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+#job{top:66px;left:14px;background:var(--plate);border-radius:6px;padding:7px 12px 4px;font-weight:700;font-size:14px;line-height:1.25;max-width:min(320px,60vw)}
+#job b{font-weight:900;margin-right:8px;font-variant-numeric:tabular-nums;color:var(--plum)}
 #toast{top:21%;left:50%;transform:translateX(-50%);width:min(560px,90vw);text-align:center;color:#fff;text-shadow:0 2px 12px #000c,0 0 3px #000a;transition:opacity .35s;opacity:0}
-#toast h2{margin:0;font-weight:900;font-size:38px;line-height:1.05}#toast p{margin:8px 0 0;font-size:18px}
+#toast h2{margin:0;font-weight:900;font-size:28px;line-height:1.1}#toast p{margin:5px 0 0;font-size:16px}
 #speech{transform:translate(-50%,-100%);background:#fff;border-radius:12px;padding:9px 14px 6px;max-width:260px;font-size:15px;line-height:1.3;left:0;top:0}
 #heat{left:50%;bottom:150px;transform:translateX(-50%);background:#1d3f9e;color:#fff;border-radius:6px;padding:9px 16px 6px;font-weight:700;text-align:center;max-width:90vw}
 #talk{position:fixed;inset:0;z-index:4;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:linear-gradient(to top,#0009,#0000 60%)}
@@ -62,10 +62,25 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 #nub{position:absolute;left:38px;top:38px;width:50px;height:50px;border-radius:50%;background:#fff}
 #pads{position:absolute;right:16px;bottom:92px;display:grid;grid-template-columns:64px 64px;gap:10px}
 #pads button{pointer-events:auto;width:64px;height:64px;border-radius:50%;padding:4px 0 0;background:#fffd;font-size:14px;touch-action:none}
-.touching #place{bottom:auto;top:72px;width:120px}.touching #mini{width:120px;height:120px}.touching #plate{font-size:13px}.touching #speed{bottom:18px;font-size:44px}
-@media(max-width:600px){#toast{top:33%}#toast h2{font-size:29px}#stats{gap:11px;font-size:14px}#job{top:70px;max-width:58vw}#place{width:130px}#mini{width:130px;height:130px}#plate{font-size:13px}}
-@media(max-width:600px){.touching #job{left:auto;right:14px;transform:none;max-width:calc(100vw - 170px)}}
-@media(max-width:600px){.touching #place{top:92px}.touching #job{top:92px}#heat{bottom:270px}}
+.off{display:none!important}
+.touching #prompt{pointer-events:auto;cursor:pointer;background:var(--pea);color:#2b0522;padding:13px 20px 9px;touch-action:none}
+.touching #place{bottom:auto;top:62px;width:104px}.touching #mini{width:104px;height:104px;border-width:3px}.touching #plate{font-size:11px;padding:5px 5px 2px;margin-top:5px;border-width:1px}.touching #job{top:66px;left:128px;font-size:13px;max-width:min(300px,calc(100vw - 142px))}.touching #speed{bottom:18px;font-size:44px}
+.touching #prompt{bottom:26px;max-width:calc(100vw - 370px)}.touching #heat{bottom:86px;max-width:calc(100vw - 370px)}
+@media(max-width:700px){#toast h2{font-size:23px}#toast p{font-size:15px}#stats{gap:11px;font-size:14px;padding:8px 11px 5px}#sLand{display:none}.touching #prompt{bottom:250px;max-width:calc(100vw - 28px)}.touching #heat{bottom:310px;max-width:calc(100vw - 28px);font-size:14px;padding:7px 12px 4px}}
+@media(max-width:760px){body:not(.touching) #prompt{left:218px;right:14px;transform:none;bottom:24px;max-width:none}body:not(.touching) #heat{left:218px;right:14px;transform:none;bottom:82px;max-width:none}}
+@media(max-height:460px){.touching #stick{width:110px;height:110px;bottom:16px}.touching #nub{left:28px;top:28px}.touching #pads{bottom:14px;right:86px}.touching #speed{bottom:14px;right:14px;font-size:32px}.touching #mini{width:84px;height:84px}.touching #place{width:84px}.touching #job{left:108px}.touching #toast{top:26%}}
+#mWho{font-size:16px;margin:0 0 14px;opacity:.9}#mWho:empty{display:none}
+#title .row{max-width:520px}#title .row button{flex:1 1 200px}#help{margin:16px 0 0;max-width:560px;background:#1c1319b3;border-radius:6px;padding:14px 16px 10px;font-size:15px}
+#look{display:flex;align-items:stretch;justify-content:flex-end;touch-action:none;cursor:grab}
+#lPanel{width:400px;background:var(--plate);display:flex;flex-direction:column;cursor:auto;touch-action:auto;padding:22px 22px 18px;gap:14px}
+#lPanel h2{margin:0;font-size:28px;font-weight:900;line-height:1}#lForm{display:flex;gap:10px;align-items:end}#lForm label{flex:1;font-weight:700;font-size:14px}
+#lName{display:block;width:100%;margin-top:3px;font:700 18px/1 Overpass,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--plum);border-radius:6px;padding:12px 12px 8px;-webkit-user-select:text;user-select:text}
+#lTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#lTabs button,.opts button{background:#ece7e6;padding:4px 12px 0}#lPanel button[aria-pressed=true]{background:var(--plum);color:#fff}
+#lBody{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;touch-action:pan-y;padding:3px}#lBody fieldset{border:0;padding:0;margin:0 0 16px}#lBody legend{font-weight:700;padding:0;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:7px}.opts .sw{width:44px;height:44px;padding:0;border-radius:50%;background:var(--c)!important;border:2px solid #0003}.opts .sw[aria-pressed=true]{outline:3px solid var(--plum);outline-offset:2px}
+#lRand{background:#ece7e6}#lEnd{display:flex;gap:10px}#lEnd button{flex:1}#lEnd .go{flex:2;min-height:50px;font-size:18px}#lBack{background:#ece7e6}
+@media(max-width:759px){#look{align-items:flex-end}#lPanel{width:100%;height:54%;padding:14px 14px 12px;gap:9px;border-radius:12px 12px 0 0}#lPanel h2{display:none}#lForm label{display:flex;align-items:center;gap:10px}#lName{margin:0;padding:9px 10px 6px}#lBody fieldset{margin-bottom:11px}}
+@media(max-height:460px){#title h1{font-size:80px}#title p{display:none}#lPanel{gap:8px;padding:12px 16px}#lPanel h2{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -85,14 +100,23 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 
 <section class="sheet" id="title">
   <h1>Wem</h1>
-  <p>Danny is back in town with a debt, his nan's pink hatchback, and an offer of work from Jay at the chip shop. The town is real, street by street. What he does in it is up to you.</p>
-  <div class="row"><button class="go" id="start" disabled>Loading the map…</button><button class="ghost" id="fresh" hidden>Start again from scratch</button></div>
+  <p>You're back in town with a debt, your nan's pink hatchback, and an offer of work from Jay at the chip shop. The town is real, street by street. What you do in it is up to you.</p>
+  <div id="mWho"></div>
+  <div class="row"><button class="go" id="start" disabled>Loading the map…</button><button class="ghost" id="fresh" hidden>New game</button><button class="ghost" id="mLook" hidden>Your character</button><button class="ghost" id="mHelp" aria-expanded="false" aria-controls="help" hidden>How to play</button></div>
+  <div id="help" hidden><b>On a phone:</b> left thumb moves, right thumb looks around. Tap the pink button when it appears to talk, get in a car or sit down.<br><b>On a computer:</b> W A S D to move, mouse to look, Shift to run, Space to jump, E to talk or get in, M for the map.</div>
   <div id="credit">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Building heights, colours, people and cars are imagined. Jay's Place and everyone in the story are made up. Contains crime and drug themes, best for 16 and over.</div>
 </section>
 
+<section class="sheet" id="look" aria-label="Your character" hidden><div id="lPanel">
+  <h2>Your character</h2>
+  <form id="lForm"><label>Name <input id="lName" maxlength="12" autocomplete="off" spellcheck="false"></label><button type="button" id="lRand">Surprise me</button></form>
+  <div id="lTabs"></div><div id="lBody"></div>
+  <div id="lEnd"><button id="lBack">Back</button><button class="go" id="lDone">Start playing</button></div>
+</div></section>
+
 <section class="sheet" id="pause" hidden><div class="in">
   <h2>Paused</h2>
-  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bSound">Sound: on</button><button id="bGfx">Graphics: high</button><button id="bRain">Weather: changeable</button><button id="bStory">Start the story again</button><button id="bHome">Take me to the High Street</button></div>
+  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bSound">Sound: on</button><button id="bGfx">Graphics: high</button><button id="bRain">Weather: changeable</button><button id="bLook">Change your look</button><button id="bStory">Start the story again</button><button id="bHome">Take me to the High Street</button></div>
   <div class="cols">
     <div><h3>Jobs</h3><div id="jobs"></div></div>
     <div><h3>Controls</h3><dl>
@@ -109,6 +133,7 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 <script src="story.js"></script>
 <script src="build.js"></script>
 <script src="fx.js"></script>
+<script src="hero.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
