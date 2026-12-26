@@ -72,6 +72,7 @@ const NOISE = `
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 `;
+const SHOPGL = () => `const vec3 SHOPC[16]=vec3[16](${SHOP.map(h => { const c = new T.Color(h); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; }).join(',')});`;
 const USED = `uniform float uNight,uTime,uWet,uMist,uCld;uniform vec3 uSun,uSunC,uTop,uHor,uGlow,uP;uniform vec3 uL[6];varying vec3 v_W,v_N;`;
 const LIGHTS = `
 vec3 skyR(vec3 r){float y=max(r.y,0.);vec3 c=mix(uHor,uTop,pow(y,.5));if(r.y<0.)c*=.45;float s=max(dot(r,uSun),0.);return c+uGlow*pow(s,8.)*.5+uSunC*pow(s,500.)*7.;}
@@ -84,7 +85,7 @@ function patch(mat, attrs, vbody, fbody, leaf) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + USED + '\n' + attrs.map(([t, n, own]) => own ? '' : `attribute ${t} ${n};`).join('\n') + '\n' + v)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vbody}
       vec4 w4=vec4(transformed,1.);vec3 wn=objectNormal;\n#ifdef USE_INSTANCING\nw4=instanceMatrix*w4;wn=mat3(instanceMatrix)*wn;\n#endif\nv_W=(modelMatrix*w4).xyz;v_N=mat3(modelMatrix)*wn;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + USED + '\n' + v + NOISE + LIGHTS)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + USED + '\n' + v + NOISE + (fbody.includes('SHOPC') ? SHOPGL() : '') + LIGHTS)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float refl=0.,thru=0.;vec3 rN=normalize(v_N),V=normalize(v_W-cameraPosition);${leaf ? '' : 'if(dot(rN,V)>0.)rN=-rN;'}
       ${fbody}
@@ -107,7 +108,8 @@ const groundMat = patch(new T.MeshLambertMaterial({ vertexColors: true, depthWri
   'v_aG=aG;v_wp=position.xz;', `{
   float k=v_aG.x;vec2 p=v_wp;vec3 c=diffuseColor.rgb;float far=smoothstep(.02,.35,fwidth(p.x)+fwidth(p.y));
   float n=vn(p*.05)*.6+vn(p*.35)*.4;
-  if(k<.5){float g1=h21(floor(p*34.)),pt=vn(p*.11+7.);c*=.84+.2*n+(.3*g1-.15)*(1.-far);c*=1.-.13*smoothstep(.6,.63,pt)*(1.-far);float cr=abs(vn(p*.7)-.5)+.03*vn(p*9.);c*=1.-.3*smoothstep(.022,.008,cr)*(1.-far)*step(.5,vn(p*.05+3.));
+  if(k>7.5){float a=abs(abs(v_aG.z)-.095),w=max(fwidth(v_aG.z),1e-4);c=mix(vec3(.068,.068,.075),c,clamp((.045-a)/w+.5,0.,1.)*min(1.,.05/w+.35));}
+  else if(k<.5){float g1=h21(floor(p*34.)),pt=vn(p*.11+7.);c*=.84+.2*n+(.3*g1-.15)*(1.-far);c*=1.-.13*smoothstep(.6,.63,pt)*(1.-far);float cr=abs(vn(p*.7)-.5)+.03*vn(p*9.);c*=1.-.3*smoothstep(.022,.008,cr)*(1.-far)*step(.5,vn(p*.05+3.));
     float pd=smoothstep(.5,.6,vn(p*.16)+.22*vn(p*.7)-.1)*smoothstep(.15,.7,uWet);c*=1.-.42*uWet-.25*pd;refl=(uWet*.22+pd*.75)*(1.-.35*far);rN=normalize(vec3((vn(p*7.+uTime*2.6)-.5)*(.05+.05*uWet),1.,(vn(p*7.+9.-uTime*2.3)-.5)*(.05+.05*uWet)));}
   else if(k<1.5){c=mix(c,c*vec3(1.28,1.08,.7),smoothstep(.45,.8,vn(p*.13+4.))*.6);c*=.72+.42*n;c*=1.+(.6*vn(p*11.)-.3+.3*h21(floor(p*42.))-.15)*(1.-far);c*=1.-.15*uWet;}
   else if(k<2.5){c*=.86+.26*n;c*=1.+.05*sin(dot(p,vec2(.9,.44))*.7);c=mix(c,c*vec3(1.35,1.12,.62),smoothstep(.4,.8,vn(p*.045+2.))*.55);c*=1.+(.55*vn(p*8.)-.28+.26*h21(floor(p*38.))-.13)*(1.-far);c*=1.-.15*uWet;}
@@ -155,10 +157,14 @@ function buildGround() {
   for (const r of roads) if (paved(r)) ribbon(r.p, r.w || HW[r.c], kerb, 0, 1, .16);
   for (const c of [4, 3, 2, 1, 0]) for (const r of roads) if (r.c === c) ribbon(r.p, r.w || HW[c], tar[c], 0, 1);
   const white = col('#e9e7df');
-  for (const r of roads) if (r.c < 2) for (let i = 1; i < r.p.length; i++) { // centre line dashes
+  for (const r of roads) if (r.c < 2 && !/^(Chapel|Crown|Market|Leek) Street$/.test(r.name)) for (let i = 1; i < r.p.length; i++) { // centre line dashes
     const a = r.p[i - 1], b = r.p[i], L = hyp(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
     for (let s = 1.5; s + 2 < L; s += 6) ribbon([[a[0] + dx * s, a[1] + dz * s], [a[0] + dx * (s + 2.2), a[1] + dz * (s + 2.2)]], .06, white, 0);
   }
+  const yellow = col('#d6b43c'), TOWNY = /^(High|Chapel|Crown|Market|Leek|Noble|New) Street$/; // double yellow lines in the centre, broken at junctions
+  for (const r of roads) if (TOWNY.test(r.name) && r.segs) for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i], L = hyp(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, n = Math.max(1, Math.round(L / 1.5)); if (hyp(a[0], a[1]) > 210) continue;
+    for (const g of [1, -1]) { let from = null; const wa = r.w ? r.w[i - 1] : HW[r.c], wb = r.w ? r.w[i] : HW[r.c]; const P = (t, o) => { const w = (lerp(wa, wb, t) - o) * g; return [lerp(a[0], b[0], t) + dz * w, lerp(a[1], b[1], t) - dx * w]; }, flush = t => { if (from !== null && t - from > .01) ribbon([P(from, .33), P(t, .33)], .16, yellow, 8); from = null; };
+      for (let k = 0; k < n; k++) { const m = P((k + .5) / n, .3); let clear = true; roadG.near(m[0], m[1], 6, s => { if (clear && s.r !== r && s.r.c < 5 && segDist(m[0], m[1], s) < s.hw + (s.r.name === r.name ? -.8 : .5)) clear = false; }); if (clear) { if (from === null) from = k / n; } else flush(k / n); } flush(1); } }
   for (const r of rails) for (const o of [-.72, .72]) ribbon(offsetLine(r, o), .05, col('#b9b3ac'), 0);
   for (const a of [gp, gc, ga]) for (let i = 0, j = a.length - 9; i < j; i += 9, j -= 9) for (let k = 0; k < 9; k++) { const t = a[i + k]; a[i + k] = a[j + k]; a[j + k] = t; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); g.setAttribute('color', new T.Float32BufferAttribute(gc, 3)); g.setAttribute('aG', new T.Float32BufferAttribute(ga, 3));
@@ -170,8 +176,8 @@ function offsetLine(p, o) { return p.map((b, i) => { const a = p[Math.max(0, i -
 // ---------- buildings, walls and fences ----------
 // aW = metres along wall, metres up, wall length, wall height. aK = kind, hash, style
 // kinds: 0 blank, 1 windows, 2 shopfront, 3 cladding, 4 church, 5 garage door, 6 roof, 7 plain. styles: 0 brick, 1 render, 2 timber frame, 3 stone
-const wallMat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), [['vec4', 'aW'], ['vec3', 'aK']], 'v_aW=aW;v_aK=aK;', `{
-  float k=v_aK.x,hs=v_aK.y,st=v_aK.z;vec2 p=v_aW.xy;float L=v_aW.z,H=v_aW.w;vec3 c=diffuseColor.rgb;float fw=max(fwidth(p.x),fwidth(p.y));float near=1.-smoothstep(.012,.06,fw);vec3 em=vec3(0.);
+const wallMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), [['vec4', 'aW'], ['vec3', 'aK']], 'v_aW=aW;v_aK=aK;', `{
+  float k=v_aK.x,hs=v_aK.y,zz=floor(v_aK.z+.5),fg=floor(zz/512.);zz-=fg*512.;float fl0=floor(zz/32.);zz-=fl0*32.;float wt=floor(zz/4.),st=zz-wt*4.;bool fQ=mod(fg,2.)>.5,fB=mod(floor(fg/2.),2.)>.5,noD=fg>3.5;vec2 p=v_aW.xy;float L=v_aW.z,H=v_aW.w;vec3 c=diffuseColor.rgb;float fw=max(fwidth(p.x),fwidth(p.y));float near=1.-smoothstep(.012,.06,fw);vec3 em=vec3(0.);
   if(k<5.5&&k!=3.){
     if(st<.5){vec2 b=vec2(p.x/.235,p.y/.08);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float m=step(.07,f.x)*step(.16,f.y);c*=.9+.16*vn(p*.8+hs*50.);c=mix(c,mix(c*1.25+.05,c*(.82+.36*h21(floor(b)+hs)),m),near);}
     else if(st<1.5)c*=.94+.08*vn(p*1.3+hs*40.);
@@ -183,25 +189,30 @@ const wallMat = patch(new T.MeshLambertMaterial({ vertexColors: true, side: T.Do
   if(k==4.&&L>3.){float nb=floor(L/3.6),bw=L/nb,x=mod(p.x,bw)-bw*.5,t=p.y-1.6,ht=H*.45;float r=.62;bool a=abs(x)<r&&t>0.&&(t<ht||length(vec2(x,(t-ht)*.75))<r);bool a2=abs(x)<r+.18&&t>-.15&&(t<ht||length(vec2(x,(t-ht)*.75))<r+.18);
     if(a2)c*=1.18;if(a){vec2 q=floor(vec2(x*5.,t*4.));c=mix(vec3(.06,.08,.12),vec3(h21(q),h21(q+3.),h21(q+7.))*.35,.5);em=vec3(.9,.55,.25)*c*5.*uNight;}}
   if((k==1.||k==2.)&&L>1.7){
-    float ns=max(1.,floor(H/2.55+.05)),sh=H/ns,fl=floor(p.y/sh),y=p.y-fl*sh,nb=max(1.,floor(L/2.9)),bw=L/nb,b=floor(p.x/bw),x=p.x-(b+.5)*bw,hw=min(.62,bw*.32);float r=h21(vec2(b+hs*91.,fl+hs*37.));
-    bool shop=k==2.&&fl<.5;bool door=!shop&&fl<.5&&b==floor(hs*nb*.999);
-    if(shop){vec3 sc=.05+.3*vec3(h21(vec2(hs,1.)),h21(vec2(hs,2.)),h21(vec2(hs,3.)));c=sc;if(y>.5&&y<2.35){float u=mod(p.x,1.5);bool fr=u<.09||y>2.27||y<.58||p.x>L-.12;if(fr)c=sc*1.5;else{refl=1.3;vec3 wN=normalize(v_N),d=vec3(-wN.z,0.,wN.x),vv=vec3(dot(V,d),V.y,max(-dot(V,wN),.02));float rw=min(L,4.5),px=mod(p.x,rw);float tx=(vv.x>0.?rw-px:-px)/(abs(vv.x)<1e-4?1e-4:vv.x),ty=(vv.y>0.?2.75-y:-y)/(abs(vv.y)<1e-4?1e-4:vv.y),tz=3.4/vv.z,t=min(tx,min(ty,tz));vec3 h=vec3(px,y,0.)+vv*t;vec3 rc;
+    float ns=fl0>.5?fl0:max(1.,floor(H/2.55+.05)),sh=H/ns,fl=floor(p.y/sh),y=p.y-fl*sh,nb=max(1.,floor(L/2.9)),bw=L/nb,b=floor(p.x/bw),x=p.x-(b+.5)*bw,hw=min(.62,bw*.32);float r=h21(vec2(b+hs*91.,fl+hs*37.));
+    bool shop=k==2.&&fl<.5;bool door=!noD&&wt<5.5&&!shop&&fl<.5&&b==floor(hs*nb*.999);
+    if(shop){vec3 sc=SHOPC[int(clamp(hs*16.,0.,15.))];c=sc*(abs(fract(p.x/1.5+.03)-.5)>.44?1.25:.9);bool sd=abs(p.x-L*.5)<.55;if(y>(sd?.12:.5)&&y<2.35){float u=mod(p.x,1.5);bool fr=(!sd&&(u<.09||y<.58))||y>2.27||p.x>L-.12||p.x<.14||(y>1.88&&y<1.94)||abs(abs(p.x-L*.5)-.52)<.05;if(fr)c=sc*1.5;else{refl=1.3;vec3 wN=normalize(v_N),d=vec3(-wN.z,0.,wN.x),vv=vec3(dot(V,d),V.y,max(-dot(V,wN),.02));float rw=min(L,4.5),px=mod(p.x,rw);float tx=(vv.x>0.?rw-px:-px)/(abs(vv.x)<1e-4?1e-4:vv.x),ty=(vv.y>0.?2.75-y:-y)/(abs(vv.y)<1e-4?1e-4:vv.y),tz=3.4/vv.z,t=min(tx,min(ty,tz));vec3 h=vec3(px,y,0.)+vv*t;vec3 rc;
         if(t==tz){vec2 g=vec2(h.x/.34,h.y/.46);vec2 gi=floor(g),gf=fract(g);float hh=h21(gi+hs*31.);rc=gf.y<.1?vec3(.3,.22,.15):(gf.x<.86&&gf.y<.3+.6*hh?.18+.6*vec3(h21(gi+1.),h21(gi+5.),h21(gi+9.)):vec3(.2,.17,.14));if(h.y>2.)rc=sc+.25;}
         else if(t==ty)rc=vv.y>0.?vec3(.75):vec3(.34,.27,.2)*(.8+.3*step(.5,fract(h.x*1.6)));else rc=mix(sc+.3,vec3(.5),.5)*(.7+.3*step(.12,fract(h.y/.46)));
         float open=step(.3,hs);rc*=mix(1.,.45,h.z/3.4);c=rc*.32;em=rc*vec3(1.,.84,.6)*(.1+1.15*uNight*open);if(t==ty&&vv.y>0.&&abs(fract(h.x/1.5)-.5)<.12)em+=vec3(1.,.9,.7)*2.*uNight*open;}}
-      if(y>2.5&&y<3.05)c=sc*.8;}
-    else if(door){if(abs(x)<.62&&y<2.25)c=vec3(.82);if(abs(x)<.47&&y<2.08){c=.08+.45*vec3(h21(vec2(hs,5.)),h21(vec2(hs,6.))*.7,h21(vec2(hs,7.)));if(y>1.5&&y<1.85&&abs(x)<.28)c=vec3(.2,.25,.28);}}
-    else{float y0=.92,y1=min(2.12,sh-.28);float ix=hw-abs(x),iy=min(y-y0,y1-y);
-      if(abs(x)<hw+.1&&y<y0&&y>y0-.11)c=vec3(.6,.57,.52);if(st<.5&&abs(x)<hw+.12&&y>y1&&y<y1+.17)c*=.74;
-      if(ix>0.&&iy>0.){bool fr=ix<.07||iy<.07||abs(x)<.03||(y>y1-.42&&y<y1-.37);
-        if(fr)c=vec3(.86,.86,.83);else{float cur=smoothstep(hw*.55,hw*.75,abs(x));c=mix(vec3(.05,.065,.085),vec3(.35,.44,.52),smoothstep(-.3,1.3,(y-y0)/1.2+x*.5)*.5);c=mix(c*.55,vec3(.5,.46,.42),cur*.55*step(.4,r));c*=mix(.4,1.,smoothstep(0.,.2,y1-y))*mix(.6,1.,smoothstep(0.,.12,ix));refl=1.15*(1.-.5*cur);em=mix(vec3(1.,.6,.24),vec3(1.,.82,.56),r)*step(.48,r)*uNight*(1.25-.75*cur)*(.75+.35*(y-y0));}}}
+      if(y>2.42&&y<3.06)c=sc*(y>2.48&&y<3.?.95:1.5);}
+    else if(door){if(abs(x)<.62&&y<2.25)c=vec3(.82);if(abs(x)<.47&&y<2.08){float dq=floor(h21(vec2(hs,5.))*6.);c=dq<1.?vec3(.02,.022,.025):dq<2.?vec3(.03,.06,.12):dq<3.?vec3(.03,.09,.06):dq<4.?vec3(.25,.03,.03):dq<5.?vec3(.7):vec3(.16,.21,.24);c*=(abs(abs(x)-.22)<.15&&(abs(y-.5)<.28||abs(y-1.15)<.27))?.8:1.;if(y>1.5&&y<1.85&&abs(x)<.28)c=vec3(.2,.25,.28);}}
+    else{bool S=wt>.5&&wt<1.5,Q=wt>1.5&&wt<2.5,A=wt>3.5&&wt<4.5,O=wt>5.5&&wt<6.5,G=wt>6.5;float y0=S?.72:Q?.95:A?1.05:G?1.:.9,y1=min(S?2.3:Q?2.02:A?max(2.25,sh-1.05):G?2.7:2.12,sh-(S?.42:.3));hw=S?min(.5,bw*.3):Q?min(.52,bw*.3):A?min(.56,bw*.32):O?bw*.44:G?min(1.1,bw*.4):min(.72,bw*.32);
+      float ix=hw-abs(x),top=A?y1+sqrt(max(0.,hw*hw-x*x)):y1,iy=min(y-y0,top-y);
+      if(abs(x)<hw+.1&&y<y0&&y>y0-.1)c=vec3(.6,.57,.5);
+      if(S&&abs(x)<hw+.13&&y>y1&&y<y1+.24)c=st<.5||st>2.5?vec3(.62,.56,.46):c*.96;else if(A&&y>y0&&length(vec2(x,max(0.,y-y1)))<hw+.17)c=mix(c,vec3(.6,.53,.42),.75);else if(st<.5&&abs(x)<hw+.12&&y>y1&&y<y1+.2+(Q?.06*(1.-x*x/(hw*hw)):0.))c*=.72;
+      if(ix>0.&&iy>0.){float bars=S?(abs(mod(x+hw,hw*2./3.)-hw/3.)>hw/3.-.013||abs(mod(y-y0,(y1-y0)/4.)-(y1-y0)/8.)>(y1-y0)/8.-.013?1.:0.):Q||A||G?(abs(mod(x+hw,hw*.5)-hw*.25)>hw*.25-.014||abs(mod(y-y0,.36)-.18)>.166?1.:0.):0.;bool fr=ix<.06||iy<.06||(!S&&abs(x)<.03)||(S&&abs(y-(y0+y1)*.5)<.03)||(wt<.5&&y>y1-.4&&y<y1-.35&&x>0.)||(O&&abs(mod(x+hw,hw)-hw*.5)<.03);
+        if(fr)c=vec3(.86,.86,.83);else{float cur=O?0.:smoothstep(hw*.55,hw*.75,abs(x));c=mix(vec3(.05,.065,.085),vec3(.35,.44,.52),smoothstep(-.3,1.3,(y-y0)/1.2+x*.5)*.5);c=mix(c*.55,vec3(.5,.46,.42),cur*.55*step(.4,r));c*=mix(.4,1.,smoothstep(0.,.2,top-y))*mix(.6,1.,smoothstep(0.,.12,ix));c=mix(c,vec3(.72),bars*mix(.3,1.,near));refl=(1.15*(1.-.5*cur))*(1.-bars*near);em=mix(vec3(1.,.6,.24),vec3(1.,.82,.56),r)*step(.48,r)*uNight*(1.25-.75*cur)*(.75+.35*(y-y0));}}}
   }
+  if(k<2.5&&em.r+refl<=0.){if(fQ&&H<90.&&min(p.x,L-p.x)<(mod(floor(p.y/.32),2.)<.5?.46:.28)&&step(.06,fract(p.y/.32))>.5)c=mix(c,vec3(.62,.56,.46),.8);
+    if(fB&&H<90.){float sh=H/max(1.,fl0),y=mod(p.y+.1,sh);if(p.y>1.&&y<.17)c=mix(c,vec3(.62,.56,.46),.75);}}
+  if(k==8.){float bx=L>1.5?L/max(1.,floor(L/.9)):L,by=H>1.5?H/max(1.,floor(H/.95)):H;vec2 q=vec2(mod(p.x,bx),mod(p.y,by));bool fr=st<8.&&(min(q.x,bx-q.x)<.045||min(q.y,by-q.y)<.05);if(fr)c=vec3(.8);else{refl=1.;c*=.8+.4*vn(p*.7);if(st<8.)em=vec3(1.,.78,.5)*step(.35,hs)*uNight*.7;}}
   if(k<4.5&&em.r+refl<=0.){c*=mix(.66,1.,smoothstep(0.,1.3,p.y+.35*vn(p*1.7)));if(k!=3.)c*=mix(.72,1.,smoothstep(0.,.42,H-p.y));c*=.93+.14*vn(vec2(p.x*2.2,p.y*.25)+hs*20.);c*=1.-.14*uWet;}
-  if(k==6.){float row=p.y/.32;float off=.5*mod(floor(row),2.);vec2 q=vec2(p.x/.28+off,row);c*=.86+.22*vn(p*.6+hs*30.);c=mix(c,c*(.8+.35*h21(floor(q)+hs))*mix(.7,1.,smoothstep(0.,.25,fract(row))),1.-smoothstep(.03,.12,fw));c=mix(c,c*vec3(.82,.92,.6),smoothstep(.5,.85,vn(p*1.3+hs*9.))*.7);c*=1.-.3*uWet;refl=.12+uWet*.4;}
+  if(k==6.){float row=p.y/.32;float off=.5*mod(floor(row),2.);vec2 q=vec2(p.x/.28+off,row);c*=.86+.22*vn(p*.6+hs*30.);c=mix(c,c*(.8+.35*h21(floor(q)+hs))*mix(.7,1.,smoothstep(0.,.25,fract(row))),1.-smoothstep(.03,.12,fw));c=mix(c,c*vec3(.82,.92,.6),smoothstep(.5,.85,vn(p*1.3+hs*9.))*.7);if(H<90.&&H-p.y<.13)c=mix(c,vec3(.23,.12,.085),.7);c*=1.-.3*uWet;refl=.12+uWet*.4;}
   diffuseColor.rgb=c;totalEmissiveRadiance+=em;}`);
 class Mesher {
-  constructor() { this.ch = new Map(); }
-  at(x, z) { const k = Math.floor(x / 220) + ',' + Math.floor(z / 220); let c = this.ch.get(k); if (!c) this.ch.set(k, c = { p: [], n: [], c: [], w: [], k: [] }); return this.o = c; }
+  constructor(s = 220) { this.ch = new Map(); this.s = s; }
+  at(x, z) { const k = Math.floor(x / this.s) + ',' + Math.floor(z / this.s); let c = this.ch.get(k); if (!c) this.ch.set(k, c = { p: [], n: [], c: [], w: [], k: [] }); return this.o = c; }
   tri(a, b, c, n, C, wa, wb, wc, L, H, k, hs, st) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     if ((uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] < 0) { [b, c] = [c, b];[wb, wc] = [wc, wb]; }
@@ -215,49 +226,9 @@ class Mesher {
 }
 const BRICK = ['#93604e', '#9d6a55', '#875748', '#a67660', '#8f6555', '#9a6b5b', '#ab7f68'].map(col), RENDER = ['#e8e2d2', '#f0ede4', '#e6d9bd', '#dfd8cc', '#ead7c4'].map(col), TILE = ['#594740', '#66504a', '#4d4b4e', '#58565c', '#6e5348', '#4a474b'].map(col), CLAD = ['#8fa3a8', '#7d8f7f', '#a9aaa4', '#6f8796', '#b7b2a4'].map(col), STONE = col('#a88a76');
 const FASCIA = ['#dedcd5', '#2b2c2f'].map(col), pick = (a, h) => a[Math.floor(h * 997) % a.length];
-const M = new Mesher(), HALL = (W.p.find(p => p[0] === 'Wem Town Hall') || [])[3];
-function buildBuildings() {
-  for (const b of buildings) {
-    M.at(b.x, b.z); const hs = b.hs, centre = hyp(b.x, b.z) < 330, nr = nearRoad(b.x, b.z, 45, r => r.c < 4 || r.c === 7);
-    let lv = b.lv, ev = 2.6, st = hs < .8 ? 0 : 1, wk = 1, pit = .75, C;
-    if (b.k === 0) lv = lv || 2; else if (b.k === 1) { lv = 1; ev = 2.7; } else if (b.k === 2) { lv = lv || (hs > .72 ? 3 : 2); ev = 2.95; } else if (b.k === 3) { lv = 1; ev = 5 + hs * 2.5; pit = .22; wk = 3; st = 1; } else if (b.k === 4) { lv = 1; ev = b.A > 300 ? 7.5 : 5.2; pit = .95; wk = 4; st = b.A > 300 ? 3 : 0; } else if (b.k === 5) { lv = 1; ev = 2.3; wk = 5; pit = .45; } else if (b.k === 6) { lv = lv || (b.A > 700 ? 1 : 2); ev = lv === 1 ? 4 : 3.1; pit = .3; } else { lv = lv || (b.A > 240 ? 1 : centre || hs > .3 ? 2 : 1); ev = lv === 1 && b.A > 240 ? 4 : 2.7; }
-    if (hyp(b.x + 570, b.z - 1040) < 280 && (b.k === 0 || b.k === 7) && hs < .5) st = 2; // Tilley's timber frames
-    if (centre && (b.k === 2 || b.k === 7 || b.k === 0)) st = hs < .52 ? 0 : hs < .87 ? 1 : 2;
-    if (b.i === HALL) st = 0;
-    C = st === 3 ? STONE : wk === 3 ? pick(CLAD, hs) : st === 0 ? pick(BRICK, hs) : st === 2 ? RENDER[1] : pick(RENDER, hs);
-    const H = b.h = Math.max(1, lv) * ev, RC = b.k === 3 ? col('#8d9094') : st === 3 ? col('#6d6a6c') : pick(TILE, hs * 7.3);
-    let fx = 0, fz = 0; if (nr) { const s = nr.s, px = lerp(s.ax, s.bx, nr.t) - b.x, pz = lerp(s.az, s.bz, nr.t) - b.z, l = hyp(px, pz) || 1; fx = px / l; fz = pz / l; }
-    for (let i = 0; i < b.r.length; i++) {
-      const p = b.r[i], q = b.r[(i + 1) % b.r.length], dx = q[0] - p[0], dz = q[1] - p[1], L = hyp(dx, dz); if (L < .05) continue;
-      const nx = dz / L, nz = -dx / L, f = nx * fx + nz * fz; let k = wk, h2 = (hs * 13.7 + i * .317) % 1;
-      if (b.k === 2) k = f > .55 && L > 2.4 ? 2 : Math.abs(f) > .5 ? 1 : 0; else if (wk === 1) k = Math.abs(f) > .55 || !nr || L > 14 ? 1 : 0; else if (wk === 5) k = f > .6 && L > 2 ? 5 : 0;
-      M.wall(p, q, 0, H, C, k, b.k === 2 ? hs : h2, st); addSeg(solidG, p, q, { nx, nz, h: H, t: 'b' });
-    }
-    if (b.ro) roofs(b, H, pit, RC, C, st, hs); else { gRoof(b.r, H + .02, col('#77767a')); }
-  }
-  // Church tower at the west end of the parish church
-  const ch = buildings.filter(b => b.k === 4).sort((a, b) => hyp(a.x + 80, a.z - 65) - hyp(b.x + 80, b.z - 65))[0]; let wx = null; for (const p of ch.r) if (!wx || p[0] < wx[0]) wx = p;
-  const tx = lerp(wx[0], ch.x, .28), tz = lerp(wx[1], ch.z, .45), a = ch.ro ? ch.ro[0] / 1000 : 0; M.at(tx, tz); M.box(tx, tz, a, 3.2, 3.2, 0, 18, STONE, 4, .3, 3); M.box(tx, tz, a, 3.45, 3.45, 17.6, 18.7, STONE, 0, .4, 3);
-  const c = Math.cos(a), s = Math.sin(a); for (const [u, v] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) M.box(tx + u * c - v * s, tz + u * s + v * c, a, .32, .32, 18, 21, STONE, 0, .2, 3);
-  churchAt = [tx, tz];
-}
-let churchAt = [0, 0];
+const M = new Mesher(), DT = new Mesher(70); // DT: small trim, only drawn close by
 function gRoof(r, y, C) { const v = r.map(p => new T.Vector2(...p)); for (const [a, b, c] of T.ShapeUtils.triangulateShape(v, [])) M.tri([r[a][0], y, r[a][1]], [r[b][0], y, r[b][1]], [r[c][0], y, r[c][1]], [0, 1, 0], C, [0, 0], [0, 0], [0, 0], 1, 1, 7, 0, 1); }
-function roofs(b, H, pit, RC, WC, st, hs) {
-  const a = b.ro[0] / 1000, c = Math.cos(a), s = Math.sin(a), hip = b.k === 1 || (b.k === 0 && hs > .82) || (b.k === 7 && hs > .9), gab = b.k === 3 ? WC : WC; let first = true;
-  for (const q of b.ro[1]) {
-    let [u0, v0, u1, v1] = q.map(v => v / 10); const sw = v1 - v0 > u1 - u0, w = (sw ? u1 - u0 : v1 - v0) / 2, len = sw ? v1 - v0 : u1 - u0, cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, hl = len / 2;
-    const rh = Math.min(w * pit, b.k === 3 ? 3 : 5), sl = rh / w, ov = b.k === 3 ? .15 : .32, ins = hip ? Math.min(w * .95, hl) : 0;
-    const P = (l, d, y) => { const u = sw ? cu + d : cu + l, v = sw ? cv + l : cv + d; return [u * c - v * s, y, u * s + v * c]; }, N = (l, y, d) => { const m = hyp(l, y, d), u = (sw ? d : l) / m, v = (sw ? l : d) / m; return [u * c - v * s, y / m, u * s + v * c]; };
-    const e = H - ov * sl, sr = hyp(w + ov, rh + ov * sl), x = hl + (hip ? ov : .06), k = b.k === 3 ? 7 : 6;
-    for (const g of [-1, 1]) M.quad(P(-x, g * (w + ov), e), P(x, g * (w + ov), e), P(hl - ins, 0, H + rh), P(-hl + ins, 0, H + rh), N(0, w, g * rh), RC, [[0, 0], [2 * x, 0], [2 * x - ins, sr], [ins, sr]], len, sr, k, hs, 0);
-    for (const g of [-1, 1]) M.quad(P(-x, g * (w + ov), e - .17), P(x, g * (w + ov), e - .17), P(x, g * (w + ov), e), P(-x, g * (w + ov), e), N(0, 0, g), b.k === 3 ? RC : FASCIA[hs * 10 & 1], [[0, 0], [1, 0], [1, 1], [0, 1]], 1, 1, 7, hs, 1); // gutters
-    for (const g of [-1, 1]) if (hip) M.tri(P(g * x, -w - ov, e), P(g * x, w + ov, e), P(g * (hl - ins), 0, H + rh), N(g * rh, ins || w, 0), RC, [0, 0], [2 * w, 0], [w, sr], len, sr, k, hs, 0);
-    else M.tri(P(g * hl, -w, H), P(g * hl, w, H), P(g * hl, 0, H + rh), N(g, 0, 0), gab, [0, 0], [2 * w, 0], [w, rh], 2 * w, rh, b.k === 3 ? 7 : 0, hs, st);
-    if (first && (b.k === 0 || b.k === 2 || (b.k === 7 && b.A < 240)) && w > 2) { const p = P((hl - .55 - ins) * (hs > .5 ? 1 : -1), 0, 0); M.box(p[0], p[2], a, .42, .34, H + rh - .6, H + rh + 1.05, st === 1 ? BRICK[2] : WC, 0, hs, 0, col('#2d2422')); }
-    first = false;
-  }
-}
+// buildBuildings(), roofs and landmarks are in town.js
 
 // ---------- hedges, walls, fences ----------
 const leafMat = patch(new T.MeshLambertMaterial({ vertexColors: true }), [['vec3', 'lp', 1]], '#ifdef USE_INSTANCING\nv_lp=position*2.+instanceMatrix[3].xyz;\n#else\nv_lp=position;\n#endif', 'diffuseColor.rgb*=(.5+.75*vn(v_lp.xz*2.3+v_lp.y*3.1)*(.6+.8*vn(v_lp.xy*7.+v_lp.z*5.)))*mix(.55,1.,smoothstep(-.2,1.2,v_W.y));thru=.2;');
@@ -310,7 +281,7 @@ const sigC = document.createElement('canvas'); sigC.width = 2048; sigC.height = 
 function sign(text, fg, bg, plate) {
   sg = sg || sigC.getContext('2d'); const i = sigN++, x = i % 4 * SW, y = Math.floor(i / 4) * SH; sg.fillStyle = bg; sg.fillRect(x, y, SW, SH); if (plate) { sg.strokeStyle = fg; sg.lineWidth = 4; sg.strokeRect(x + 5, y + 5, SW - 10, SH - 10); }
   let s = plate ? 40 : 42; sg.textAlign = 'center'; sg.textBaseline = 'middle'; const f = plate ? '900 ' : '700 '; do sg.font = f + s-- + 'px Overpass,"Gill Sans",sans-serif'; while (sg.measureText(text).width > SW - 36 && s > 12); sg.fillStyle = fg; sg.fillText(text, x + SW / 2, y + SH / 2 + 4); const w = sg.measureText(text).width;
-  return { x: x / 2048, y: 1 - y / 4096, w: SW / 2048, h: SH / 4096, asp: SW / SH, tw: w / SH };
+  return { x: x / 2048, y: 1 - (y + 1.5) / 4096, w: SW / 2048, h: (SH - 3) / 4096, asp: SW / SH, tw: w / SH };
 }
 function board(s, x, y, z, nx, nz, w, h) { // facing normal (nx,nz)
   const rx = nz * w / 2, rz = -nx * w / 2, P = [[x - rx, y - h / 2, z - rz], [x + rx, y - h / 2, z + rz], [x + rx, y + h / 2, z + rz], [x - rx, y + h / 2, z - rz]], U = [[s.x, s.y - s.h], [s.x + s.w, s.y - s.h], [s.x + s.w, s.y], [s.x, s.y]];
@@ -320,10 +291,10 @@ const shopAt = {}, placed = [];
 const shopLights = []; // light spilling from shop windows after dark
 function buildSigns() {
   const PAL = [['#fff', '#23403a'], ['#fff', '#5b1f2c'], ['#2a1d18', '#e9dcc0'], ['#fff', '#1f3557'], ['#f6e6a8', '#1f2220'], ['#fff', '#6a3d72'], ['#20302a', '#d6e2d3']];
-  for (const [n, x, z, bi] of W.p) {
+  for (const [n, x, z, bi] of W.p) { if (FACTS[bi] && FACTS[bi].nosign) { const e = EDGES[bi].e; let q = on(e, .5, 2.2, 0); if (bi === 0) { const g = near(0, 147.7, 65.25); q = on(g, .5, 2.2, 0); } shopAt[n] = [q[0], q[2]]; continue; }
     let best = null, bs = 1e9; buildG.near(x, z, bi < 0 ? 14 : 1, b => { if (bi >= 0 && b.i !== bi) return; for (let i = 0; i < b.r.length; i++) { const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L < 2.2) continue; const nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; const rd = nearRoad(mx + nx * 3, mz + nz * 3, 30, r => r.c < 4 || r.c === 7); const t = { ax: p[0], az: p[1], bx: q[0], bz: q[1] }; const dp = bi < 0 ? segDist(x, z, t) * 1.5 : 0; const sc = (rd ? rd.d : 40) + dp - Math.min(L, 9) * .5 + (buildingAt(mx + nx * .8, mz + nz * .8) ? 60 : 0); if (sc < bs) { bs = sc; best = { b, p, q, L, nx, nz, d: rd ? rd.d : 40, tt: bi < 0 ? clamp(t.t, .2, .8) : .5 }; } } });
     if (!best) continue; { const x = lerp(best.p[0], best.q[0], best.tt), z = lerp(best.p[1], best.q[1], best.tt); if (placed.some(q => hyp(q[0] - x, q[1] - z) < 3.6)) { shopAt[n] = [x + best.nx * 2.2, z + best.nz * 2.2]; continue; } placed.push([x, z]); }
-    const jay = n === "Jay's Place", s = sign(jay ? "JAY'S PLACE  Fish & Chips" : n, ...(jay ? ['#ffd23f', '#6d1220'] : pick(PAL, (n.length * 7 + n.charCodeAt(1)) % 97 / 97))), w = jay ? 5.8 : Math.min(best.L * .9, 3.8), h = w / s.asp, e = best, cx = lerp(e.p[0], e.q[0], e.tt), cz = lerp(e.p[1], e.q[1], e.tt), y = Math.min(2.72, e.b.h - .3); board(s, cx + e.nx * .1, y, cz + e.nz * .1, e.nx, e.nz, w, h); shopLights.push([cx + e.nx * 1.5, 2.3, cz + e.nz * 1.5]); shopAt[n] = [cx + e.nx * 2.2, cz + e.nz * 2.2];
+    const jay = n === "Jay's Place", fs = best.b.sf && SHOP[best.b.sf[Math.min(best.b.sf.length - 1, Math.floor((best.p[0] > best.q[0] ? 1 - best.tt : best.tt) * best.b.sf.length))]], s = sign(jay ? "JAY'S PLACE  Fish & Chips" : n, ...(jay ? ['#ffd23f', '#6d1220'] : fs ? [col(fs).g > .3 ? '#1c1f24' : '#f4efe0', fs] : pick(PAL, (n.length * 7 + n.charCodeAt(1)) % 97 / 97))), w = jay ? 5.8 : Math.min(best.L * .9, 3.8), h = w / s.asp, e = best, cx = lerp(e.p[0], e.q[0], e.tt), cz = lerp(e.p[1], e.q[1], e.tt), y = Math.min(2.72, e.b.h - .3); board(s, cx + e.nx * .1, y, cz + e.nz * .1, e.nx, e.nz, w, h); shopLights.push([cx + e.nx * 1.5, 2.3, cz + e.nz * 1.5]); shopAt[n] = [cx + e.nx * 2.2, cz + e.nz * 2.2];
   }
   const by = new Map(); for (const r of roads) if (r.name) { if (!by.has(r.name)) by.set(r.name, []); by.get(r.name).push(r); } streets = by;
   for (const [n, l] of by) { const s = sign(n, '#17140f', '#f6f4ec', 1), ends = []; for (const r of l) for (const e of [[r.p[0], r.p[1]], [r.p[r.p.length - 1], r.p[r.p.length - 2]]]) { const nd = node(e[0]); if (nd.adj.some(a => a.r.name !== n && a.r.c < 5)) ends.push([...e, r]); }
