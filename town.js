@@ -4,7 +4,7 @@
 // lv storeys, H wall height, st wall (0 brick, 1 render, 2 timber frame, 3 stone), c colour, sl slate roof, wt window type, sf shopfront colours,
 // fg front gables, gs their style, dm dormers, q corner stones, bd bands, par parapet, por porch, bow bow windows, sd gable end style, rd gable to the road, fr street faced
 const FACTS = {
-  '0': {rc:'#4b4f55',lv:1,st:0,c:'#8c4a37',H:3.7,pit:0.36,hip:1,wt:5,ch:0,sl:0,coop:1,nosign:1,box:[[147.7,65.25,161.8,72.9,4.85,0.5,3.7]]},
+  '0': {rc:'#4b4f55',lv:1,st:0,c:'#8c4a37',H:3.7,pit:0.36,hip:1,wt:5,ch:0,sl:0,coop:1,nosign:1,rg:[[160.71,54.99,179.31,110.47,12.9,0.36,3.7,1,1],[181.09,97.53,187.42,116.41,7.15,0.36,3.7,0,1],[145.32,74.71,161.45,69.3,5,0.36,3.7,1,0]],box:[[147.7,65.25,161.8,72.9,4.85,0.5,3.7]]},
   '3': {lv:1,st:0,sl:0,hip:0,wt:7,c:'#a2432f',H:4.4,fg:2,gs:0,q:1,pit:1.0,fr:'Aston Street'},
   '4': {lv:2,st:0,sl:1,hip:1,wt:1,por:1,H:7},
   '7': {lv:1,st:3,sl:1,hip:0,wt:4,c:'#a39b8d',H:6.2,pit:0.42,ch:0,church:1},
@@ -108,6 +108,8 @@ const FACTS = {
   '453': {fr:'High Street',lv:2,st:0,wt:1,sf:[1]},
   '454': {fr:'Chapel Street',lv:1,st:0,H:3.6,pit:0.45,wt:0},
   '456': {lv:2,st:1,c:'#eceae3',wt:0,H:5.4,dm:3},
+  '457': {lv:2,st:1,c:'#e9e2cf',sf:[13],H:5.8,sl:1},
+  '482': {lv:1,st:0,c:'#a04a34',H:5.6,pit:0.22,wt:0,ch:0,sf:[11,0]},
   '845': {lv:2,st:1,sl:1,hip:1,wt:1,bd:1},
   '853': {lv:2,st:1,sl:1,hip:1,wt:1,por:1,bd:1},
   '880': {lv:2,st:0,sl:1,hip:1,wt:1,por:1},
@@ -216,7 +218,7 @@ function layRoof(r, B, H, RC, hs) {
 // ---------- which way the ridges run ----------
 const s0 = Math.sin;
 function ranges(b, r, F, H, pit, E) {
-  if (F.boxes) return F.boxes;
+  if (F.rg) return F.rg.map(q => range(...q));
   let a = b.ro ? b.ro[0] / 1000 : 0; if (!b.ro || b.part) { let bl = 0; for (const e of E) if (e.L > bl) { bl = e.L; a = Math.atan2(e.q[1] - e.p[1], e.q[0] - e.p[0]); } }
   const c = Math.cos(a), s = Math.sin(a), uv = r.map(([x, z]) => [x * c + z * s, -x * s + z * c]), us = uv.map(p => p[0]), vs = uv.map(p => p[1]), all = [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)];
   let R = b.ro && !b.part ? b.ro[1].map(q => q.map(v => v / 10)) : [all]; R = R.slice().sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]));

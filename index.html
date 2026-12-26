@@ -16,6 +16,7 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 [hidden]{display:none!important}
 .hud{position:fixed;pointer-events:none;z-index:2}
 #stats{top:14px;left:14px;display:flex;gap:18px;flex-wrap:wrap;background:var(--plum);color:#fff;border-radius:6px;padding:9px 14px 6px;font-weight:700;max-width:calc(100vw - 90px)}
+#stats small{font-size:inherit}@media(max-width:430px){#sTime{display:none}}@media(max-width:700px){#title{background:linear-gradient(to top,#33092bf0,#4b1340cc 65%,#4b134073)!important}}
 #stats i{display:inline-block;width:13px;height:13px;border-radius:50% 50% 50% 10%;background:var(--pea);margin-right:7px;vertical-align:-1px}
 #place{left:14px;bottom:14px;width:190px}
 #mini{width:190px;height:190px;border-radius:50%;display:block;border:4px solid var(--plate);background:#b9cf97}
@@ -51,7 +52,13 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 #pause dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px}#pause dt{font-weight:900}#pause dd{margin:0}
 #pause .row{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
 #pause .row button{background:#ffffff26}#pause .row .go{background:var(--pea);min-height:44px;font-size:16px}
-#jobs button{display:block;width:100%;text-align:left;background:#ffffff1c;margin-bottom:9px;padding:12px 14px 9px;line-height:1.35;font-weight:500}#jobs button b{display:block;font-size:17px}
+#pause .cols>div>*+h3{margin-top:24px}
+.sets button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:14px;text-align:left;background:#ffffff1c;margin-bottom:9px;padding:11px 14px 8px;line-height:1.3}.sets small{display:block;font-weight:500;font-size:14px;opacity:.85}.sets i{font-style:normal;flex:none;min-width:54px;text-align:center;border-radius:20px;padding:7px 11px 4px;background:#0005}.sets [aria-checked=true] i{background:var(--pea);color:#2b0522}
+#tSet{max-width:520px;margin-top:14px}#tSet button{background:#1c1319b3}
+#hurt{inset:0;opacity:0;background:radial-gradient(#0000 45%,#b3121fcc)}
+#key{position:absolute;right:14px;bottom:14px;margin:0;background:var(--plate);border-radius:6px;padding:10px 14px 6px;font-size:14px;font-weight:700;line-height:1.55;pointer-events:none}#key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.qs button{display:block;width:100%;text-align:left;background:#ffffff1c;margin-bottom:9px;padding:12px 14px 9px;line-height:1.35;font-weight:500}
+.qs button b{display:block;font-size:17px}
 #map{background:#93b06f}#map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #maptop{position:absolute;left:14px;top:14px;right:14px;display:flex;gap:10px;justify-content:space-between;align-items:flex-start;pointer-events:none}
 #maptop p{margin:0;background:var(--plate);border-radius:6px;padding:10px 14px 7px;max-width:420px}#maptop button{pointer-events:auto;background:var(--plum);color:#fff;flex:none}
@@ -66,7 +73,7 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 .touching #prompt{pointer-events:auto;cursor:pointer;background:var(--pea);color:#2b0522;padding:13px 20px 9px;touch-action:none}
 .touching #place{bottom:auto;top:62px;width:104px}.touching #mini{width:104px;height:104px;border-width:3px}.touching #plate{font-size:11px;padding:5px 5px 2px;margin-top:5px;border-width:1px}.touching #job{top:66px;left:128px;font-size:13px;max-width:min(300px,calc(100vw - 142px))}.touching #speed{bottom:18px;font-size:44px}
 .touching #prompt{bottom:26px;max-width:calc(100vw - 370px)}.touching #heat{bottom:86px;max-width:calc(100vw - 370px)}
-@media(max-width:700px){#toast h2{font-size:23px}#toast p{font-size:15px}#stats{gap:11px;font-size:14px;padding:8px 11px 5px}#sLand{display:none}.touching #prompt{bottom:250px;max-width:calc(100vw - 28px)}.touching #heat{bottom:310px;max-width:calc(100vw - 28px);font-size:14px;padding:7px 12px 4px}}
+@media(max-width:700px){#toast h2{font-size:23px}#toast p{font-size:15px}#stats{gap:11px;font-size:14px;padding:8px 11px 5px}#sLand,#sBank,#sCash small{display:none}.touching #prompt{bottom:250px;max-width:calc(100vw - 28px)}.touching #heat{bottom:310px;max-width:calc(100vw - 28px);font-size:14px;padding:7px 12px 4px}}
 .drv,.driving [data-k=ShiftLeft],.driving [data-k=Space]{display:none}.driving .drv{display:block}
 .touching.driving #stick{width:158px;height:76px;border-radius:38px;left:14px;bottom:46px}.touching.driving #nub{left:52px;top:11px}.touching.driving #speed{right:auto;left:24px;bottom:136px;font-size:36px;text-align:left}
 .driving #stick:before,.driving #stick:after{content:'';position:absolute;top:28px;border:8px solid transparent}.driving #stick:before{left:4px;border-right-color:#fff}.driving #stick:after{right:4px;border-left-color:#fff}
@@ -91,8 +98,9 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D view of Wem"></canvas>
-<div class="hud" id="stats" hidden><span><i></i><span id="sPea">0 / 40</span></span><span id="sLand">0 / 0 places</span><span id="sCash">£0</span><span id="sEn">Food 80%</span><span id="sTime">10:00</span></div>
+<div class="hud" id="stats" hidden><span><i></i><span id="sPea">0 / 40</span></span><span id="sLand">0 / 0 places</span><span id="sCash">£0<small> cash</small></span><span id="sBank">Bank £0</span><span id="sHp" aria-label="Health">♥ 100</span><span id="sEn">Food 80%</span><span id="sTime">10:00</span></div>
 <div class="hud" id="place" hidden><canvas id="mini" width="380" height="380"></canvas><div id="plate">High Street</div></div>
+<div class="hud" id="hurt" aria-hidden="true"></div>
 <div class="hud" id="speed" hidden><span>0</span><small>mph</small></div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="job" hidden></div>
@@ -105,11 +113,12 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 
 <section class="sheet" id="title">
   <h1>Wem</h1>
-  <p>You're back in town with a debt, your nan's pink hatchback, and an offer of work from Jay at the chip shop. The town is real, street by street. What you do in it is up to you.</p>
+  <p>You're back in town with a debt and your nan's pink hatchback. The town is real, street by street. What you do in it is up to you.</p>
   <div id="mWho"></div>
-  <div class="row"><button class="go" id="start" disabled>Loading the map…</button><button class="ghost" id="fresh" hidden>New game</button><button class="ghost" id="mLook" hidden>Your character</button><button class="ghost" id="mHelp" aria-expanded="false" aria-controls="help" hidden>How to play</button></div>
-  <div id="help" hidden><b>On a phone:</b> left thumb moves, right thumb looks around. In a car, slide your left thumb to steer and hold Go or Brake. Tap the pink button when it appears to talk, get in a car or sit down.<br><b>On a computer:</b> W A S D to move, mouse to look, Shift to run, Space to jump, E to talk or get in, M for the map.</div>
-  <div id="credit">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The town centre is based on listed building records and photographs, with some details estimated. Other buildings, people and cars are imagined. Jay's Place and everyone in the story are made up. Contains crime and drug themes, best for 16 and over.</div>
+  <div class="row"><button class="go" id="start" disabled>Loading the map…</button><button class="ghost" id="fresh" hidden>New game</button><button class="ghost" id="mLook" hidden>Your character</button><button class="ghost" id="mHelp" aria-expanded="false" aria-controls="help" hidden>How to play</button><button class="ghost" id="mSet" aria-expanded="false" aria-controls="tSet" hidden>Settings</button></div>
+  <div id="tSet" class="sets" hidden></div>
+  <div id="help" hidden><b>On a phone:</b> left thumb moves, right thumb looks around. In a car, slide your left thumb to steer and hold Go or Brake. Tap the pink button when it appears to talk, get in a car or sit down.<br><b>On a computer:</b> W A S D to move, mouse to look, Shift to run, Space to jump, E to talk or get in, M for the map.<br><b>Money:</b> cash you carry is lost if you are arrested or badly hurt. Pay it in at the machine outside the Co-op and it is safe.<br><b>Rolex:</b> once you have the safehouse, he can come along with you.</div>
+  <div id="credit">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Business names are used only to set the scene, and none has any part in the story. The town centre is based on listed building records and photographs, with some details estimated. Other buildings, people and cars are imagined. Jay's Place and everyone in the story are made up. Contains crime and drug themes, best for 16 and over.</div>
 </section>
 
 <section class="sheet" id="look" aria-label="Your character" hidden><div id="lPanel">
@@ -121,16 +130,19 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 
 <section class="sheet" id="pause" hidden><div class="in">
   <h2>Paused</h2>
-  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bSound">Sound: on</button><button id="bGfx">Graphics: high</button><button id="bHelp">Driving help: on</button><button id="bRain">Weather: changeable</button><button id="bLook">Change your look</button><button id="bStory">Start the story again</button><button id="bHome">Take me to the High Street</button></div>
+  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bDog" hidden>Whistle for Rolex</button><button id="bLook">Change your look</button><button id="bStory">Start the story again</button><button id="bHome">Take me to the High Street</button></div>
   <div class="cols">
-    <div><h3>Jobs</h3><div id="jobs"></div></div>
+    <div><h3>Main quest</h3><div class="qs" id="mainq"></div><h3>Side quests</h3><div class="qs" id="jobs"></div></div>
+    <div><h3>Settings</h3><div class="sets"></div><h3>Collectibles</h3><div class="qs" id="coll"></div></div>
+    <div><h3>Progress</h3><dl id="prog"></dl></div>
     <div><h3>Controls</h3><dl>
-      <dt>W A S D</dt><dd>Walk or drive (arrow keys too)</dd><dt>Mouse</dt><dd>Look around. Click the view first, or drag</dd><dt>E</dt><dd>Get in or out, talk, sit down, start a job</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Jump, climb over fences and hedges, or handbrake</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map, waypoints and quick travel</dd><dt>H</dt><dd>Horn</dd><dt>T</dt><dd>Skip three hours</dd><dt>Esc or P</dt><dd>Pause</dd></dl></div>
+      <dt>W A S D</dt><dd>Walk or drive (arrow keys too)</dd><dt>Mouse</dt><dd>Look around. Click the view first, or drag</dd><dt>E</dt><dd>Get in or out, talk, sit down, start a side quest</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Jump, climb over fences and hedges, or handbrake</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map, waypoints and quick travel</dd><dt>H</dt><dd>Horn</dd><dt>R</dt><dd>Whistle for Rolex, or send him home</dd><dt>T</dt><dd>Skip three hours</dd><dt>Esc or P</dt><dd>Pause</dd></dl></div>
   </div></div>
 </section>
 
 <section class="sheet" id="map" hidden><canvas id="big"></canvas>
   <div id="maptop"><p>Tap anywhere to set a waypoint. Tap a place you have found to travel there. Drag to move, scroll to zoom.</p><button id="mapX">Close map</button></div>
+  <p id="key"><i style="background:#e0571c"></i>Jay, main quest<br><i style="background:#0f6b7a"></i>Side quest<br><i style="background:#ff5c9e"></i>Sweet peas<br><i style="background:#e0357e"></i>Your car<br><i style="background:#b07a08"></i>Safehouse<br><i style="background:#1f5fa8"></i>Cash and bank</p>
   <div id="pick" hidden></div>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -140,6 +152,7 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 <script src="town.js"></script>
 <script src="fx.js"></script>
 <script src="hero.js"></script>
+<script src="life.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
