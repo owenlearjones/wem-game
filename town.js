@@ -5,22 +5,30 @@
 // fg front gables, gs their style, dm dormers, q corner stones, bd bands, par parapet, por porch, bow bow windows, sd gable end style, rd gable to the road, fr street faced
 const FACTS = {
   '0': {rc:'#4b4f55',lv:1,st:0,c:'#8c4a37',H:3.7,pit:0.36,hip:1,wt:5,ch:0,sl:0,coop:1,nosign:1,rg:[[160.71,54.99,179.31,110.47,12.9,0.36,3.7,1,1],[181.09,97.53,187.42,116.41,7.15,0.36,3.7,0,1],[145.32,74.71,161.45,69.3,5,0.36,3.7,1,0]],box:[[147.7,65.25,161.8,72.9,4.85,0.5,3.7]]},
+  '1': {lv:1,flat:1,st:0,c:'#7d4f40',wt:6,H:4.8},
   '3': {lv:1,st:0,sl:0,hip:0,wt:7,c:'#a2432f',H:4.4,fg:2,gs:0,q:1,pit:1.0,fr:'Aston Street'},
   '4': {lv:2,st:0,sl:1,hip:1,wt:1,por:1,H:7},
+  '5': {lv:1,st:0,c:'#6a4a40',rc:'#8c8a84',wt:0,H:2.8,pit:0.25,ch:0},
+  '6': {lv:2,st:0,c:'#ab5a42',sl:1,wt:0,H:5.2,pit:0.62,ch:0},
   '7': {lv:1,st:3,sl:1,hip:0,wt:4,c:'#a39b8d',H:6.2,pit:0.42,ch:0,church:1},
   '8': {lv:1,st:0,c:'#a04a34',H:3.2,pit:0.5,wt:0,hip:1,ch:0},
-  '14': {lv:2,st:1,sl:1,hip:1,wt:1,bd:1},
+  '11': {lv:1,st:0,c:'#96503c',rc:'#7d8286',wt:6,H:4.2,pit:0.45,ch:0},
+  '12': {lv:2,st:0,c:'#a85a41',sl:1,wt:0,H:6,pit:0.62,hip:1,ch:0},
+  '14': {lv:2,st:1,sl:1,hip:1,wt:1,bd:1,c:'#ebe3cc',H:6.6,rg:[[93.4,-472.2,115.8,-472.6,8,0.55,6.6,1,1]]},
   '86': {lv:1,st:0,c:'#a04a34',H:3.2,pit:0.42,wt:0,ch:0},
   '87': {lv:1,st:0,H:3.6,pit:0.3,wt:0,ch:0},
   '88': {lv:1,st:0,c:'#a04a34',H:3,pit:0.9,wt:0,ch:0},
+  '158': {lv:2,st:0,c:'#ad3f2c',sl:0,rc:'#8a4b3b',hip:1,wt:1,H:6.6,q:1,bd:1,por:1},
   '177': {lv:2,st:0,sl:1,hip:1,wt:1,H:5.8,c:'#a04a34'},
   '180': {fr:'High Street',lv:2,st:1,c:'#e4e2da',flat:1,par:1,wt:1,sf:[5,5],H:7.2},
   '190': {lv:2,st:0,c:'#b04c30',H:7,pit:0.55,wt:4,ch:0,hall:1,nosign:1,fr:'High Street',box:[[-1.35,10.9,-14.2,-22,5.4,0.92,7.4]],sl:1,bd:1},
   '217': {fr:'High Street',lv:3,st:0,c:'#a04a34',sf:[0,0],wt:1,H:9.4,hip:1},
   '221': {fr:'High Street',lv:2,st:0,c:'#7d6a5c',sf:[2,2],fg:2,gs:2,H:5.4},
   '224': {lv:3,st:1,sl:1,hip:0,wt:1,q:1,por:1,bd:1,fr:'High Street',c:'#eceae3',H:9.4},
+  '232': {lv:1,st:0,c:'#8f4d3b',rc:'#6d7276',wt:6,H:4.4,pit:0.5,ch:0},
   '243': {lv:2,st:1,sl:1,hip:1,wt:1,por:1,bd:1},
   '244': {lv:3,st:0,sl:0,hip:0,wt:1,par:1,por:1,H:12,c:'#a04a34'},
+  '249': {canopy:'#e9ecef',H:4.8},
   '250': {lv:2,st:0,c:'#eceae3',sl:1,hip:0,wt:1,fr:'High Street',sf:[3]},
   '251': {fr:'High Street',lv:2,flat:1,st:1,c:'#ddd6c4',c2:'#4a4038',wt:6,H:7},
   '252': {fr:'High Street',lv:2,st:0,c:'#a04a34',sf:[3,2],fg:2,gs:2,wt:1},
@@ -30,6 +38,8 @@ const FACTS = {
   '258.0': {lv:3,st:0,wt:1,sl:1,H:8.8,fr:'Noble Street',c:'#a04a34'},
   '258': {fr:'Noble Street'},
   '258.1': {lv:3,st:0,wt:2,sl:1,H:8.4,fr:'Noble Street',c:'#92503c'},
+  '266': {lv:1,st:0,c:'#92503c',sl:1,wt:6,H:2.6,ch:0},
+  '271': {lv:1,st:0,c:'#a2563f',rc:'#8794a0',wt:6,H:4,pit:0.3,ch:0},
   '301': {fr:'Noble Street',lv:2,st:0,c:'#ddd5c5',wt:1,sf:[2,2],H:6},
   '303.0': {lv:2,st:0,wt:1,sl:1,H:6,bd:1,fr:'Noble Street'},
   '303': {fr:'Noble Street'},
@@ -38,7 +48,10 @@ const FACTS = {
   '305': {lv:3,st:0,sl:1,hip:0,wt:1,fr:'Noble Street',H:8.6,c:'#92503c'},
   '306': {lv:2,st:0,sl:0,hip:1,wt:1,q:1,fr:'Noble Street',c:'#a04a34',H:7.4,ped:1},
   '307': {lv:1,flat:1,st:1,c:'#b9bcbd',H:4.2,wt:6},
+  '308': {lv:3,st:0,c:'#9a8069',wt:0,H:8,pit:0.3,ch:0},
   '311': {lv:2,st:0,sl:1,hip:0,wt:1,bd:1,fr:'Noble Street'},
+  '312': {lv:1,flat:1,st:1,c:'#f1f1ee',wt:6,H:4.4},
+  '313': {lv:1,st:1,c:'#f0f0ec',wt:6,H:4.4,pit:0.32,ch:0,rc:'#77797b'},
   '314': {fr:'High Street',lv:2,st:0,c:'#a04a34',wt:1,H:7.4,bd:1,q:1,hip:1},
   '315': {lv:3,st:0,sl:1,hip:0,wt:1,fr:'High Street',sf:[10,10]},
   '316': {fr:'High Street',lv:3,st:1,c:'#eceae3',sf:[7],wt:1,H:8.2},
@@ -54,10 +67,12 @@ const FACTS = {
   '325.2': {lv:2,st:0,wt:1,H:5.6,sl:1,fr:'Noble Street'},
   '326': {fr:'High Street',lv:3,st:0,c:'#6e4a3c',sf:[9,0],wt:1,H:8.8},
   '328': {lv:2,st:1,sl:0,hip:1,wt:1,par:1,fr:'High Street',c:'#e6dcc2',sf:[3],H:6.6},
+  '330': {lv:3,st:0,c:'#96503a',sl:1,wt:2,H:9,ch:0},
   '331': {fr:'High Street',lv:3,st:0,c:'#8d5d48',sf:[0,0],wt:1,H:8.6},
   '332': {lv:3,st:0,sl:1,hip:0,wt:1,par:1,fr:'High Street',H:9.6,c:'#7e4637'},
   '333': {fr:'High Street',lv:2,st:0,c:'#8f5139',sf:[12],wt:4},
   '334': {lv:2,st:0,sl:1,hip:0,wt:2,fr:'Noble Street',H:5,c:'#92503c',sd:2},
+  '336': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
   '337': {fr:'Noble Street',lv:2,st:0,c:'#a4583f',wt:0,H:5},
   '338.0': {lv:2,st:1,c:'#eceae3',wt:1,H:5.4,rd:1,fr:'Noble Street',sf:[5]},
   '338': {fr:'Noble Street'},
@@ -86,8 +101,16 @@ const FACTS = {
   '374': {lv:3,st:3,sl:1,hip:1,wt:1,fr:'High Street',c:'#a7a196',H:9.6,por:1},
   '376': {lv:2,st:0,sl:1,hip:0,wt:1,fr:'High Street',sf:[2]},
   '377': {fr:'High Street',lv:2,st:0,wt:1,sf:[5]},
+  '378': {lv:1,flat:1,st:0,c:'#7d4f40',wt:6,H:2.7},
+  '384': {lv:3,st:0,c:'#b3502f',rc:'#55575b',wt:0,H:8.2,pit:0.75,fg:2,gs:0,bd:1,ch:0},
+  '385': {lv:3,st:0,c:'#b3502f',rc:'#55575b',wt:0,H:8.2,pit:0.75,fg:2,gs:0,bd:1,ch:0},
   '391': {bay:1,nosign:1},
+  '392': {lv:2,st:1,c:'#efe9d8',sl:1,wt:2,H:5.4,hip:0},
+  '395': {lv:1,st:0,c:'#a2563f',sl:1,wt:1,H:4.4,pit:0.85,bd:1},
   '396': {lv:3,st:0,sl:1,hip:0,wt:1,fr:'High Street',sf:[0,3],H:8.8,c:'#96503a'},
+  '397': {lv:2,st:0,c:'#a2432f',fg:2,gs:2,wt:1,H:5.8,fr:'High Street',rc:'#6a4238'},
+  '408': {lv:2,flat:1,st:1,c:'#46332c',wt:6,H:6.4},
+  '409': {lv:2,st:0,c:'#a4503a',wt:1,H:8.2,pit:0.8,sl:0,rc:'#5b463c',bd:1,ch:0,rg:[[-311.2,8.6,-325.4,30,7.4,0.5,8.2],[-307.8,13.2,-324.6,2.6,2.9,1,8.2],[-317.85,29.85,-331,21.5,2.9,1,8.2]]},
   '417': {lv:1,st:1,c:'#eceae3',H:4.6,wt:6},
   '418': {lv:2,st:0,sl:1,hip:0,wt:4,fr:'Chapel Street',c:'#8e4a36',fst:3,H:6.8,pit:0.95,rd:1,por:1,ch:0,nosign:1},
   '419': {lv:2,st:0,c:'#eceae3',sl:0,hip:0,wt:1,fr:'Chapel Street',sd:2,H:5},
@@ -104,12 +127,24 @@ const FACTS = {
   '438': {fr:'High Street',lv:2,st:0,c:'#96543e',sf:[0,7,8],dm:2,wt:1},
   '441': {lv:2,st:0,sl:0,hip:0,wt:1,sf:[5],H:5},
   '443': {lv:1,st:0,c:'#a2432f',H:5.6,pit:1.0,wt:4,sl:1,ch:0},
+  '448': {lv:1,st:0,c:'#a2563f',rc:'#5d6f64',rd:1,sf:[1],H:2.9,pit:0.55,ch:0,fr:'Aston Street'},
   '452': {fr:'High Street',lv:2,st:0,wt:1,sf:[8]},
   '453': {fr:'High Street',lv:2,st:0,wt:1,sf:[1]},
   '454': {fr:'Chapel Street',lv:1,st:0,H:3.6,pit:0.45,wt:0},
   '456': {lv:2,st:1,c:'#eceae3',wt:0,H:5.4,dm:3},
   '457': {lv:2,st:1,c:'#e9e2cf',sf:[13],H:5.8,sl:1},
+  '458': {lv:2,st:1,c:'#efece4',fg:1,gs:1,wt:0,H:4.9},
   '482': {lv:1,st:0,c:'#a04a34',H:5.6,pit:0.22,wt:0,ch:0,sf:[11,0]},
+  '494': {shed:1,c:'#46564f',H:5.4},
+  '496': {lv:1,st:2,sl:1,wt:2,H:2.9,dm:2},
+  '498': {canopy:'#b3272d',H:5.2},
+  '499': {shed:1,c:'#cbc5a4',H:5.4},
+  '500': {lv:1,flat:1,st:1,c:'#e9e7e0',wt:6,H:3.4},
+  '516': {lv:1,st:0,c:'#a53c2a',sl:0,rc:'#6c4438',wt:4,H:3.2,pit:1.05,rd:1,ch:0},
+  '539': {lv:1,st:1,c:'#bcb9af',sl:1,wt:6,H:2.9,pit:0.4,ch:0},
+  '619': {lv:1,st:1,c:'#3c2e28',rc:'#66746a',wt:6,H:2.6,pit:0.35,ch:0},
+  '630': {lv:2,st:0,c:'#b5553a',sl:1,hip:1,wt:1,H:6.2,q:1,por:1},
+  '638': {lv:1,st:0,c:'#a8432f',rc:'#77614c',wt:6,H:2.6,pit:0.5,hip:1,ch:0},
   '845': {lv:2,st:1,sl:1,hip:1,wt:1,bd:1},
   '853': {lv:2,st:1,sl:1,hip:1,wt:1,por:1,bd:1},
   '880': {lv:2,st:0,sl:1,hip:1,wt:1,por:1},
@@ -119,6 +154,9 @@ const FACTS = {
   '903': {fr:'Chapel Street',lv:1,st:0,c:'#8e4a36',wt:4,H:4.8,sl:1},
   '905': {fr:'Noble Street',lv:2,st:1,c:'#e8dfae',wt:2,H:4.8},
   '906': {lv:3,st:0,sl:1,hip:1,wt:1,H:9.2,c:'#a04a34'},
+  '939': {lv:1,st:2,sl:1,wt:2,H:3.1,ch:0},
+  '956': {lv:2,st:0,c:'#8e4a36',sl:1,wt:2,H:6.8,pit:0.85,ch:0},
+  '976': {lv:2,st:0,c:'#97452f',bd:1,wt:0,H:5.1,sl:0,rc:'#54443e'},
   '991': {lv:2,st:1,sl:1,hip:1,wt:1,por:1,bd:1},
   '1028': {lv:3,st:0,c:'#a2563f',wt:1,H:8.2},
   '1043': {lv:3,st:0,sl:1,hip:0,wt:1,fr:'High Street',H:8.8},
@@ -134,19 +172,42 @@ const FACTS = {
   '1232': {fr:'Chapel Street',lv:2,st:0,wt:1,H:5.4,c:'#92503c'},
   '1233': {fr:'Chapel Street',lv:2,st:0,wt:1,H:5.4},
   '1237': {lv:3,st:0,sl:0,hip:1,wt:1,fr:'Chapel Street',c:'#92503c',H:8.2},
+  '1325': {lv:3,st:1,c:'#efece2',rc:'#5b4a42',wt:0,H:7.8,pit:0.6,ch:1},
+  '1335': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '1336': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '1339': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '1340': {lv:1,st:0,c:'#aeb6ba',rc:'#7f8386',wt:6,H:6.4,pit:0.3,ch:0,shed:1},
+  '1343': {lv:3,st:0,c:'#9a8069',wt:0,H:8,pit:0.3,ch:0},
   '1346': {lv:3,st:0,sl:0,hip:0,wt:2,fr:'Noble Street',H:8.4},
-  '1348': {lv:2,st:0,c:'#eceae3',sl:0,hip:0,wt:2,fr:'Noble Street',H:5,sd:2},
+  '1348': {lv:1,st:0,c:'#a2563f',sl:1,hip:0,wt:1,fr:'Noble Street',H:4,pit:0.8,ch:0},
   '1352': {fr:'Noble Street',lv:2,st:0,c:'#eceae3',wt:2,H:5},
   '1353': {fr:'Noble Street',lv:2,st:0,c:'#eceae3',wt:2,H:5},
   '1356': {lv:2,st:0,sl:0,hip:1,wt:1,fr:'Noble Street',c:'#a04a34'},
-  '1358': {lv:3,st:0,sl:0,hip:0,wt:1,fr:'Noble Street'},
+  '1358': {lv:3,st:0,sl:1,hip:0,wt:2,fr:'Noble Street',c:'#a2432f',H:8.4},
   '1388': {lv:1,dm:1,st:2,sl:0,hip:0,wt:1,fr:'High Street',H:3.4},
   '1391': {lv:3,st:1,c:'#d8d3c6',sl:0,hip:0,wt:1,fr:'High Street',H:8.4},
   '1393': {fr:'High Street',lv:3,st:1,c:'#e6dcc2',wt:1,H:8},
   '1400': {lv:3,st:1,sl:0,hip:0,wt:1,fr:'High Street',c:'#eceae3',H:8,sf:[5]},
+  '1654': {lv:2,st:1,c:'#eee6d2',sl:1,hip:1,wt:1,H:6.4,por:1},
   '1668': {lv:1,dm:1,st:1,sl:0,hip:0,wt:2},
   '1718': {lv:2,st:2,sl:0,hip:0,wt:1,por:1,H:5.4,fg:1},
   '2030': {fr:'High Street',lv:3,st:1,c:'#eceae3',sf:[3],wt:1,H:8.4},
+  '2093': {lv:2,st:2,c:'#eceae3',sl:0,wt:2,H:5.2,fg:2,gs:2},
+  '2105': {lv:2,st:2,c:'#eceae3',sl:0,wt:2,H:5.4,fg:2,gs:2,ch:2},
+  '2106': {lv:2,st:2,sl:0,wt:2,H:5.1},
+  '2296': {lv:2,st:1,c:'#eceae3',sl:1,wt:2,H:5},
+  '2297': {lv:2,st:1,c:'#c9bf9c',sl:1,wt:2,H:5},
+  '2298': {lv:2,st:1,c:'#a3a09a',sl:1,wt:2,H:5},
+  '2299': {lv:2,st:1,c:'#dfc678',sl:1,wt:2,H:5},
+  '2301': {lv:2,st:1,c:'#d9d5c8',sl:1,wt:2,H:5},
+  '2302': {lv:2,st:1,c:'#d9d5c8',sl:1,wt:2,H:5},
+  '2323': {lv:3,st:0,c:'#9a3f30',wt:0,H:7.8,pit:0.3,ch:0},
+  '2330': {lv:1,st:2,sl:0,wt:2,H:3,por:1,dm:2},
+  '2336': {lv:2,st:0,c:'#92503c',sl:0,wt:2,H:5.4,bd:1},
+  '2345': {lv:2,st:1,c:'#eee6d2',sl:0,wt:2,H:5},
+  '2351': {lv:2,st:2,sl:0,wt:2,H:4.9,por:1},
+  '2371': {lv:1,st:1,c:'#eee6d2',sl:0,wt:2,H:3,dm:2},
+  '2406': {lv:2,st:0,c:'#97452f',bd:1,wt:0,H:5.1,sl:0,rc:'#54443e'},
   '2590': {lv:1,st:2,sl:0,hip:0,wt:2,fr:'High Street',H:3.9,fg:2,por:1},
   '2591': {lv:3,st:0,sl:1,hip:0,wt:1,par:1,por:1,fr:'High Street',c:'#a04a34',H:9.8,bowr:1},
   '2600': {lv:2,st:0,c:'#8d5a48',fg:1,gs:0,wt:1,H:5.2,sl:0},
@@ -170,14 +231,33 @@ const FACTS = {
   '2767': {fr:'Chapel Street',lv:2,st:0,c:'#97513b',wt:2,H:5.1},
   '2768': {fr:'Chapel Street',lv:2,st:1,c:'#e6dcc2',wt:2,H:5.2},
   '2773': {fr:'High Street',lv:2,st:0,sf:[3],wt:1},
+  '2775': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '2776': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '2777': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '2778': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '2779': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
   '2844': {bay:1,nosign:1},
+  '2851': {lv:1,st:2,sl:0,wt:2,H:2.9,dm:2},
+  '2906': {lv:1,st:0,c:'#8f4d3b',rc:'#7f8386',wt:6,H:4.6,pit:0.3,ch:0},
+  '3010': {shed:1,c:'#7f8b8e',H:5},
   '3086': {lv:2,st:0,c:'#a2432f',sf:[5],wt:1,fg:1,gs:2},
   '3087': {lv:2,st:0,c:'#a2432f',sf:[9],wt:1,dm:1},
-  '3088': {lv:2,st:0,c:'#a2432f',sf:[9],wt:1,dm:1}
+  '3088': {lv:2,st:0,c:'#a2432f',sf:[9],wt:1,dm:1},
+  '3192': {lv:1,flat:1,st:1,c:'#e6e6e0',wt:6,H:3.2}
 };
 const SPLIT = {347:[0.45],303:[0.62],258:[0.3],325:[0.3,0.5],338:[0.35]}; // one outline on the map, several real houses: where to divide the front
 const SHOP = ['#2c3d58', '#2f4640', '#5a2f37', '#2a2b2e', '#d0c7b0', '#d2d2cc', '#86aab8', '#5c4a68', '#87413a', '#c4ad52', '#4b8280', '#7a7e80', '#4b3341', '#74993f', '#5f4835', '#8d9f8a'];
 const OLD = /^(High|Noble|Chapel|Aston|New|Mill|Leek|Market|Crown|Barnard) Street$|^(Station|Drawwell|Park|Mill)/;
+// The estates: what is usual on each street, from photographs of it. c brick, r roof tile, b share of bungalows among the detached houses, H and d chalet eaves and dormers,
+// v Victorian or Edwardian (sashes, chimneys), g share with a front gable, gs its style, t share rendered, bd brick bands, w only west of this, ch chimneys
+const COUNCIL = { c: ['#a85a46', '#a05241'], r: ['#5c4840', '#544540'], ch: 1, t: 0 }, NEW1 = { c: ['#b2583a', '#a94c34', '#b9683f'], r: ['#4f5257', '#66504a'], ch: 0, t: .14, g: .4 }, BUNG = { c: ['#a9735a', '#b08a68'], r: ['#6b5649', '#5f4d44'], b: 1, g: .5, ch: 0, t: 0 };
+const TERR = { c: ['#a03f2d', '#96432f'], v: 1, sl: 1, wt: 1, ch: 2, t: .06, bow: 1 };
+const STREETS = { 'The Grove': COUNCIL, 'Lowe Hill Gardens': COUNCIL, 'Lowe Hill Road': COUNCIL, 'Cordwell Park': COUNCIL, 'Aston Road': COUNCIL, 'Eckford Park': { ...COUNCIL, c: ['#a95a43', '#a05241'], b: .3 },
+  'Pyms Road': { ...BUNG, w: -250 }, 'Bailey Close': BUNG, 'Hawkstone Drive': BUNG, 'Barnfield Avenue': BUNG, 'Lacon Drive': BUNG, 'Wemsbrook Drive': { ...BUNG, c: ['#a4644a', '#b08a68'] }, 'Foxleigh Drive': { ...BUNG, c: ['#a4573f'], g: 1 }, 'Foxleigh Grove': { ...BUNG, c: ['#a4573f'], b: .7 }, 'Trentham Road': { ...BUNG, c: ['#93503d', '#9d5a44'], b: .8, r: ['#55453e'] }, 'Hazlitt Place': { ...BUNG, c: ['#a2543e', '#ded8c8'], b: .75 },
+  'Bowens Field': { c: ['#a3442f'], r: ['#6b5548'], H: 3.5, d: 1, ch: 1, t: 0 }, 'Crabtree Lane': { c: ['#8f5444'], r: ['#4f4541'], ch: 1, t: 0, g: 0 }, 'Trentham Close': { c: ['#a4503a'], r: ['#6b5548'], ch: 0, t: 0 }, 'The Paddock': { c: ['#a8452f'], r: ['#6b5548'], ch: 0, t: 0, g: .3 }, 'Sycamore Drive': { c: ['#b03a26'], r: ['#66483d'], ch: 1, t: 0 },
+  'Fismes Way': { c: ['#8f4d3d'], r: ['#4f423d'], ch: 1, t: 0, g: 1, gs: 2 }, 'Fimes Way': { c: ['#8f4d3d'], r: ['#4f423d'], ch: 1, t: 0, g: 1, gs: 2 }, 'Bazeley Way': { c: ['#94412f'], r: ['#4d4441'], ch: 1, t: 0 }, 'Fothergill Way': { c: ['#a8553c'], r: ['#5c4840'], ch: 0, t: 0 }, 'Orchard Way': { c: ['#a4503a'], r: ['#58565c'], ch: 0, t: 0, g: .3 },
+  'Oakley Meadow': NEW1, 'Isherwoods Way': { ...NEW1, t: .3 }, 'Willmott Meadow': NEW1,
+  'Mill Street': TERR, 'Tilley Terrace': TERR, 'Station Road': { ...TERR, bd: 1, t: .12 }, 'New Street': TERR, 'Wemsbrook Road': TERR, 'Aston Street': { c: ['#96482f', '#92503c'], v: 1, wt: 2, ch: 2, t: .1 }, 'Barnard Street': { c: ['#a04630'], v: 1, wt: 2, ch: 1, t: 0 } };
 const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h / 9973; };
 const enc = (st, wt = 0, fl = 0, fg = 0) => st + 4 * wt + 32 * fl + 512 * fg; // packs the wall style for the shader
 
@@ -254,6 +334,11 @@ function dormer(e, x, H, pit, C, RC, hs) { const d = .7, y = H + pit * d, h = 1.
   for (const s of [-1, 1]) { const n = [(e.q[0] - e.p[0]) / e.L * s, 0, (e.q[1] - e.p[1]) / e.L * s]; M.tri(q(s * w, -d, y - .3), q(s * w, -d, y + h), q(s * w, bk, y + h), n, C, [0, 0], [0, 1], [1, 1], 1, 1, 7, 0, 1); M.quad(q(s * (w + .14), -d + .16, y + h - .08), q(0, -d + .16, y + h + g + .02), q(0, rb, y + h + g + .02), q(s * (w + .14), bk, y + h - .08), [n[0] * .5, .8, n[2] * .5], RC, [[0, 0], [0, 1], [1.6, 1], [1.6, 0]], 9, 99, 6, hs, 0); } }
 function frontGable(e, x, w, H, gp, pit, C, st, RC, hs, trim) { const h = w * gp, d = h / pit, o = .22, q = (m, out, y) => on(e, (x + m) / e.L, out, y); face(e, [[x - w, H - .02], [x + w, H - .02], [x, H + h]], .03, C, 0, st, hs, 2 * w, 99); if (w > 1.3) { const s = Math.min(.42, w * .22); face(e, [[x - s, H + .25], [x + s, H + .25], [x + s, H + h * .5], [x - s, H + h * .5]], .06, GLASS, 8, 0, hs, 1, 1); }
   for (const s of [-1, 1]) { const n = [(e.q[0] - e.p[0]) / e.L * s, 0, (e.q[1] - e.p[1]) / e.L * s], m = hyp(gp, 1); M.quad(q(s * (w + .2), o, H - .2 * gp + .05), q(0, o, H + h + .05), q(0, -d, H + h + .05), q(s * (w + .2), .1, H - .2 * gp + .05), [n[0] * gp / m, 1 / m, n[2] * gp / m], RC, [[0, 0], [0, h], [d, h], [0, 0]], 9, 99, 6, hs, 0); M.quad(q(s * (w + .2), o + .01, H - .2 * gp - .17), q(0, o + .01, H + h - .17), q(0, o + .01, H + h + .05), q(s * (w + .2), o + .01, H - .2 * gp + .05), [e.nx, 0, e.nz], trim, [[0, 0], [1, 0], [1, 1], [0, 1]], 1, 1, 7, 0, 1); } }
+function bayWin(e, x, C) { // a ground floor bay with a little slate roof, as on Mill Street
+  const w = .95, o = .6, S = { p: on(e, (x - w) / e.L, 0, 0), q: on(e, (x + w) / e.L, 0, 0) }; slab(e, x - w, x + w, 0, .75, o, C); slab(e, x - w, x + w, .75, .85, o + .05, WHITE); slab(e, x - w, x + w, 2.3, 2.45, o + .04, WHITE); slab(e, x - w + .04, x + w - .04, .85, 2.3, o - .05, WHITE);
+  for (const [a, b] of [[-w + .12, -.36], [-.28, .28], [.36, w - .12]]) face(e, [[x + a, .95], [x + b, .95], [x + b, 2.22], [x + a, 2.22]], o - .03, GLASS, 8, 0, .6, b - a, 1.3);
+  const y0 = 2.45, y1 = 2.95, P = (t, u, y) => { const q = on(e, t / e.L, u, y); return [q[0], y, q[2]]; }; DT.at(S.p[0], S.p[2]); M.at(S.p[0], S.p[2]); M.quad(P(x - w - .06, o + .1, y0), P(x + w + .06, o + .1, y0), P(x + w - .3, 0, y1), P(x - w + .3, 0, y1), [e.nx * .6, .8, e.nz * .6], SLATE[0], [[0, 0], [2, 0], [2, .8], [0, .8]], 2, .8, 6, .3, 0);
+  for (const g of [-1, 1]) { const a = P(x + g * (w + .06), o + .1, y0), b = P(x + g * (w + .06), 0, y0), c = P(x + g * (w - .3), 0, y1), dx = (e.q[0] - e.p[0]) / e.L * g, dz = (e.q[1] - e.p[1]) / e.L * g; g > 0 ? M.tri(a, b, c, [dx * .8, .6, dz * .8], SLATE[0], [0, 0], [.7, 0], [.5, .6], 1, 1, 7, 0, 1) : M.tri(b, a, c, [dx * .8, .6, dz * .8], SLATE[0], [0, 0], [.7, 0], [.5, .6], 1, 1, 7, 0, 1); } }
 function bow(e, x, H, C, st, hs, R = 1.15) { const n = 8, q = i => { const a = Math.PI * i / n; return on(e, (x - Math.cos(a) * R) / e.L, Math.sin(a) * R * .85, 0); }, fl = Math.max(1, Math.round(H / 2.9)), sh = H / fl; for (let i = 0; i < n; i++) { const a = q(i), b = q(i + 1), A = [a[0], a[2]], B = [b[0], b[2]]; M.wall(A, B, 0, H, C, 0, hs, st); const nx = e.nx * .02, nz = e.nz * .02; if (i > 0 && i < n - 1) for (let f = 0; f < fl; f++) M.wall([A[0] + nx, A[1] + nz], [B[0] + nx, B[1] + nz], f * sh + .8, f * sh + sh - .45, GLASS, 8, hs, 0); const c = on(e, x / e.L, 0, H); M.tri([a[0], H, a[2]], [b[0], H, b[2]], c, [0, 1, 0], WHITE, [0, 0], [0, 0], [0, 0], 1, 1, 7, 0, 1); } }
 function stack(x, z, a, y0, y1, C, big) { M.box(x, z, a, big ? .3 : .27, big ? .55 : .4, y0, y1, C, 0, .3, 0, col('#2d2422')); DT.at(x, z); DT.box(x, z, a, big ? .37 : .33, big ? .62 : .47, y1 - .3, y1 - .16, C, 7, 0, 1); const c = Math.cos(a), s = Math.sin(a); for (const v of big ? [-.3, 0, .3] : [-.18, .18]) DT.box(x - v * s, z + v * c, a, .1, .1, y1, y1 + .36, col('#a4583c'), 7, 0, 1); }
 
@@ -269,11 +354,17 @@ function buildBuildings() {
   // houses joined together share one look, as terraces and semis do
   const up = buildings.map((b, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   for (const b of buildings) if (b.k < 2 && !FACTS[b.i]) for (let i = 0; i < b.r.length; i++) { const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L < 2.5) continue; const o = buildingAt((p[0] + q[0]) / 2 + (q[1] - p[1]) / L * .4, (p[1] + q[1]) / 2 - (q[0] - p[0]) / L * .4); if (o && o !== b && o.k === b.k && !FACTS[o.i]) up[find(b.i)] = find(o.i); }
-  for (const b of buildings) { const list = pieces(b); b.h = 0; for (const o of list) raise(b, o, buildings[find(b.i)].hs, list.length > 1); for (let i = 0; i < b.r.length; i++) { const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L > .05) addSeg(solidG, p, q, { nx: (q[1] - p[1]) / L, nz: -(q[0] - p[0]) / L, h: b.h, t: 'b' }); } }
+  for (const b of buildings) { const list = pieces(b); b.h = 0; for (const o of list) raise(b, o, buildings[find(b.i)].hs, list.length > 1); if (!(FACTS[b.i] && FACTS[b.i].canopy)) for (let i = 0; i < b.r.length; i++) { const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L > .05) addSeg(solidG, p, q, { nx: (q[1] - p[1]) / L, nz: -(q[0] - p[0]) / L, h: b.h, t: 'b' }); } }
   landmarks();
 }
 let churchAt = [0, 0]; const EDGES = {};
+function E0(b, r) { for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L < 2.5) continue; const o = buildingAt((p[0] + q[0]) / 2 + (q[1] - p[1]) / L * .4, (p[1] + q[1]) / 2 - (q[0] - p[0]) / L * .4); if (o && o !== b && o.k !== 5) return true; } return false; } // joined to a neighbour?
 function raise(b, { r, F, id }, ghs, part) {
+  if (F.canopy) { // a forecourt: a deep fascia on posts, with pumps under it
+    b.h = F.H; M.at(b.x, b.z); const g = tidy(r), y = F.H, C = col(F.canopy), P = g.map((p, i) => { const q = g[(i + 1) % g.length], L = hyp(q[0] - p[0], q[1] - p[1]); return { p, q, L, nx: (q[1] - p[1]) / L, nz: -(q[0] - p[0]) / L }; });
+    gRoof(g, y, col('#8b8d90')); for (const e of P) { slab(e, 0, e.L, y - .8, y + .06, .05, C, .12); slab(e, 0, e.L, y - .86, y - .78, .08, WHITE, .1); } const v = g.map(p => new T.Vector2(...p)); for (const [i, j, k] of T.ShapeUtils.triangulateShape(v, [])) { const a = [g[i], g[j], g[k]].map(p => [p[0], y - .8, p[1]]); M.tri(a[0], a[2], a[1], [0, -1, 0], WHITE, [0, 0], [0, 0], [0, 0], 1, 1, 7, 0, 1); }
+    const e = P.reduce((a, q) => q.L > a.L ? q : a), dx = (e.q[0] - e.p[0]) / e.L, dz = (e.q[1] - e.p[1]) / e.L, an = Math.atan2(dz, dx); for (const s of [-.3, .3]) for (const u of [-3.2, 3.2]) { const x = b.x + dx * s * e.L * .8 - e.nx * u, z = b.z + dz * s * e.L * .8 - e.nz * u; M.box(x, z, an, .13, .13, 0, y - .8, col('#d5d7d8'), 7, 0, 1); M.box(x + dx * 1.5, z + dz * 1.5, an, .42, .26, 0, 1.75, col('#e8e8e4'), 7, 0, 1); M.box(x + dx * 1.5, z + dz * 1.5, an, .43, .27, 1.3, 1.6, C, 7, 0, 1); }
+    EDGES[id] = { e, b, H: y, E: P }; b.front = e; b.F = F; return; }
   if (F.bay) { // open trolley shelter: posts, rails and a clear roof
     b.h = 2.4; M.at(b.x, b.z); const P = r.slice(0, 4), C = col('#c9ccce'), t = y => P.map(p => [p[0], y, p[1]]), uv = [[0, 0], [3, 0], [3, 3], [0, 3]], up = t(2.4), dn = t(2.32).reverse();
     M.quad(...up, [0, 1, 0], col('#9fb0b8'), uv, 3, 3, 7, 0, 1); M.quad(...dn, [0, -1, 0], C, uv, 3, 3, 7, 0, 1);
@@ -281,10 +372,13 @@ function raise(b, { r, F, id }, ghs, part) {
     return; }
   M.at(b.x, b.z); const hs = b.hs, known = !!F.H || !!F.lv, centre = hyp(b.x, b.z) < 330; let cx = 0, cz = 0; for (const p of r) { cx += p[0] / r.length; cz += p[1] / r.length; }
   const nr = (F.fr && nearRoad(cx, cz, 60, s => s.name === F.fr)) || nearRoad(cx, cz, 45, s => s.c < 4 || s.c === 7), street = nr ? nr.r.name : '', old = centre && b.k !== 3 || (OLD.test(street) && b.k !== 1 && hyp(b.x, b.z) < 620), sh = strHash(street), A = Math.abs(ringArea(r));
+  const S0 = !known && b.k !== 3 && b.k !== 5 && b.k !== 6 && STREETS[street], S = S0 && (S0.w === undefined || b.x < S0.w) ? S0 : null, free = S && !E0(b, r);
+  if (S) { const joined = !free, bun = S.b && free && A > 48 && ghs < S.b, ren = S.t && (ghs * 5.7 % 1) < S.t; F = { ...F, c: ren ? '#e9e4d6' : S.c[Math.floor(ghs * 9.1) % S.c.length], st: ren ? 1 : 0, rc: S.sl ? undefined : S.r && S.r[Math.floor(ghs * 5.3) % S.r.length], sl: S.sl || 0, wt: S.v ? S.wt : 0, ch: A < 34 ? 0 : S.ch, hip: 0, bd: S.bd, fg: A > 40 && (hs * 3.3 % 1) < (S.g || 0) ? 1 : 0, gs: S.gs, bun }; if (S.H && joined) F.H = undefined, F.eave = S.H, F.dm = S.d; if (S.bow && A > 38) F.bwin = 1; }
   // plain houses: storeys, walls and roof from what the map knows, otherwise what is usual on that street
-  let k = b.k; if (F.sf) k = 2; else if (known && !F.church && (k === 2 || k === 7 || k === 5 || k === 4)) k = 0; let lv = F.lv || b.lv, H, pit = F.pit || .78, wk = 1, st = F.st, wt = F.wt, sl = F.sl;
+  let k = b.k; if (F.bun) k = 1; if (F.shed || (!known && b.k === 7 && A > 450 && hyp(b.x, b.z) > 700)) k = 3; if (F.sf) k = 2; else if (known && !F.church && (k === 2 || k === 7 || k === 5 || k === 4)) k = 0; let lv = F.lv || b.lv, H, pit = F.pit || .78, wk = 1, st = F.st, wt = F.wt, sl = F.sl;
   if (k === 1) { lv = 1; H = 2.75; } else if (k === 3) { lv = 1; H = 4.8 + hs * 1.8; pit = .2; wk = 3; } else if (k === 5) { lv = 1; H = 2.3; wk = 5; pit = .4; } else if (k === 6) { lv = lv || (A > 700 ? 1 : 2); H = lv === 1 ? 4 : lv * 3.1; pit = .32; } else if (k === 4) { lv = 1; H = A > 300 ? 6.6 : 4.8; pit = 1; } else { lv = lv || (k === 7 && (A > 260 || (!centre && hs < .3) || A < 45) ? 1 : 2); H = lv === 1 ? 2.9 : k === 2 ? lv * 2.95 : old ? lv * 2.7 : lv * 2.55; }
-  if (known) { wk = 1; H = F.H || H; if (F.pit === undefined && b.k !== 3) pit = .78; if (!F.H && lv > 1) H = lv * (lv > 2 ? 2.9 : F.sf ? 2.95 : 2.75); }
+  if (known) { wk = F.shed ? 3 : 1; H = F.H || H; if (F.pit === undefined && b.k !== 3) pit = .78; if (!F.H && lv > 1) H = lv * (lv > 2 ? 2.9 : F.sf ? 2.95 : 2.75); }
+  if (F.eave) { H = F.eave; lv = 1; }
   if (st === undefined) st = k === 3 ? 1 : k === 4 ? 0 : (old ? ghs < .76 : ghs < .86) ? 0 : 1; if (hyp(b.x + 570, b.z - 1040) < 280 && (b.k === 0 || b.k === 7) && hs < .5) st = 2; // Tilley's timber frames
   if (wt === undefined) wt = k === 4 ? 4 : k === 6 ? 6 : old && k !== 3 ? (ghs < .6 ? 1 : 2) : 0; if (sl === undefined) sl = old ? ghs * 3 % 1 < .55 ? 1 : 0 : 0;
   const C = F.c ? (st === 0 ? soft(F.c) : col(F.c)) : st === 3 ? STONE : wk === 3 ? pick(CLAD, hs) : st === 0 ? (old ? pick(WARM, ghs) : pick(BRICK, (sh + (ghs > .7 ? .3 : 0)) % 1)).clone().multiplyScalar(.95 + hs * .1) : st === 2 ? RENDER[1] : pick(RENDER, ghs), RC = F.rc ? col(F.rc) : k === 3 ? col('#8d9094') : F.flat ? col('#77767a') : sl ? pick(SLATE, ghs * 3.1 % 1) : old ? pick(CLAY, ghs * 7.3 % 1) : pick(TILE, (sh * 5 + ghs * .4) % 1);
@@ -325,6 +419,7 @@ function raise(b, { r, F, id }, ghs, part) {
     // doors, porches, dormers and gables on the front
     if (e === front && k !== 3 && k !== 5 && wt !== 5 && !F.hall && !F.arc) { const nb = Math.max(1, Math.floor(L / 2.9)), dx = (Math.floor(h2 * nb * .999) + .5) * L / nb, py = F.pit || (B ? B[0].pit : pit);
       if (F.por && L > 3.2) porch(e, F.sf ? L / 2 : dx, F); else if ((k === 0 || k === 1) && kk === 1 && L > 2.9 && wt !== 6 && wt !== 7) doorcase(e, dx, old ? WHITE : FASCIA[0], old);
+      if (F.bwin && L > 3.8) { const s = dx > L / 2 ? L * .27 : L * .73; if (Math.abs(s - dx) > 1.5) bayWin(e, s, C); }
       if (F.bow) for (const t of F.bow) bow(e, t * L, H, C, st, hs); if (!F.flat && !F.rd && (prof ? prof.every(q => Math.abs(q[1] - H) < .4 && Math.abs(q[3] - H) < .4) : !e.top)) { for (let j = 0; j < (F.dm || 0); j++) dormer(e, (j + .5) * L / F.dm, H, py, WHITE, RC, hs); const gn = F.fg || 0; for (let j = 0; j < gn; j++) { const gs = F.gs === undefined ? st : F.gs, w = Math.min(L / gn / 2 - .15, 2.6); if (w > .7) frontGable(e, (j + .5) * L / gn, w, H, F.gp || .95, py, gs === 2 && st !== 2 ? RENDER[1] : gs === 1 && st !== 1 ? WHITE : C, gs, RC, hs, gs === 2 ? col('#26221f') : WHITE); } }
       if (F.ped) pediment(e, L / 2, L * .17, H - .1, L * .17 * .55, .3, C); }
   }
@@ -347,6 +442,19 @@ function landmarks() {
     const w = near(0, 160.5, 95.5); for (let m = 4; m < w.L - 3; m += 5.6) { face(w, [[m, 1.7], [m + 2.2, 1.7], [m + 2.2, 2.6], [m, 2.6]], .05, GLASS, 8, 0, .8, 2.2, .9); slab(w, m - .1, m + 2.3, 1.58, 1.7, .1, STONEC); } const s2 = sign('the co-operative food', '#ffffff', '#5a8c17'), k = on(w, w.p[1] < w.q[1] ? .2 : .8, .1, 3.15); board(s2, k[0], k[1], k[2], w.nx, w.nz, 5.6, .7);
     for (let m = .6; m < L; m += 1.45) if (Math.abs(m - L / 2) > .5) { const b = on(e, m / L, 3.1, 0); M.box(b[0], b[2], 0, .07, .07, 0, .95, col('#1b1c1e'), 7, 0, 1); M.box(b[0], b[2], 0, .075, .075, .72, .8, WHITE, 7, 0, 1); }
     const B = EDGES[0].B; if (B) { const m = B[1], sd = m.P[0][1] + m.P[0][0] < m.P[1][1] + m.P[1][0] ? m.P[0] : m.P[1], gl = hyp(sd[0], sd[1]), dn = [-sd[0] / gl, -sd[1] / gl]; for (let r = 0; r < 3; r++) for (let i = 0; i < 14; i++) { const u = m.L * .27 + i * 1.75, v = 3.2 + r * 1.85, P = (a, b) => [m.x0 + m.dx * (u + a) + dn[0] * (v + b), m.z0 + m.dz * (u + a) + dn[1] * (v + b)], q = [P(0, 0), P(1.65, 0), P(1.65, 1.7), P(0, 1.7)].map(o => [o[0], at3(sd, ...o) + .1, o[1]]), n = hyp(gl, 1); M.quad(...q, [-sd[0] / n, 1 / n, -sd[1] / n], col('#141b2b'), [[0, 0], [1.65, 0], [1.65, 1.7], [0, 1.7]], 1.65, 1.7, 8, .1, 9); } } }
+  const label = (id, text, fg, bg, y, w, h, t = .5, ed) => { if (!EDGES[id]) return; const e = ed || EDGES[id].e, p = on(e, t, .1, y); M.at(p[0], p[2]); board(sign(text, fg, bg), p[0], p[1], p[2], e.nx, e.nz, Math.min(w, e.L * .9), h); };
+  // Adams House: stone bands, tall arched windows in the end gables, a pedimented blue door
+  if (EDGES[409]) { const S = col('#c4ad86'), a = near(409, -307.8, 13.2), b = near(409, -317.8, 29.8), m = near(409, -313.6, 21.1); M.at(-315, 20); for (const e of [a, b]) { archWin(e, e.L / 2, 4.7, 7, .95, S, .9); slab(e, .1, e.L - .1, 4, 4.2, .1, S); }
+    slab(m, 0, m.L, 4, 4.2, .08, S); const c = m.L / 2; slab(m, c - 1.5, c + 1.5, 0, 3, .35, S); slab(m, c - .75, c + .75, 0, 2.5, .4, col('#24479a')); face(m, [[c - 1.8, 3], [c + 1.8, 3], [c, 4.1]], .4, S); slab(m, c - .7, c + .7, 5.2, 7, .1, S); }
+  // Cemetery chapel: a wide arched door, a stone roundel and timber in the gable
+  if (EDGES[516]) { const e = EDGES[516].E.filter(e => e.L < 8.5).reduce((a, q) => q.nx > a.nx ? q : a), L = e.L; M.at(182, -697); archWin(e, L / 2, .02, 1.7, .95, soft('#8c3324'), 1); face(e, archPts(L / 2, .02, 1.7, .85, 1), .1, col('#4a1f22')); slab(e, .2, L - .2, 3, 3.16, .1, soft('#8c3324')); const p = on(e, .5, .1, 4.75); disc(p[0], 4.75, p[2], e.nx, e.nz, 1.15, soft('#7d2f24')); const p2 = on(e, .5, .14, 0); disc(p2[0], 4.75, p2[2], e.nx, e.nz, .95, col('#a89a86')); }
+  // Isherwoods Way flats: the white corner tower with a pointed slate roof
+  if (EDGES[385]) { const x = 378.6, z = -69.4, a = Math.atan2(14, 21.8); M.at(x, z); M.box(x, z, a, 2.9, 2.9, 0, 9.3, col('#f0eee8'), 1, .4, enc(1, 0, 3)); spire(x, z, 4.6, 9.3, 12.2, SLATE[0], 4, a + Math.PI / 4, 6); }
+  // names on the places the map leaves plain
+  const S9 = i => EDGES[i] && EDGES[i].e; label(14, 'HAWKSTONE ARMS', '#f2e6c8', '#5a2426', 4.9, 3.6, .55, .3); label(312, 'HAWKINS MOTORS', '#ffffff', '#1f3f8f', 3.7, 5, .55); label(499, 'ROBINSON & YOUNG', '#ffffff', '#1b1d22', 4.4, 6, .7); label(448, 'IAN CLIFFE LAWNMOWERS', '#1f5a34', '#f1f0ea', 3.1, 3.6, .45); label(271, 'HANMER AUTOS', '#ffffff', '#20242b', 3.3, 4.6, .55); label(6, 'WEM MEDICAL PRACTICE', '#ffffff', '#1f5f8a', 2.8, 3.8, .45);
+  // the two business park gateways
+  const arch = (x, z, w, h, text) => { const n = nearRoad(x, z, 60); if (!n) return; const s = n.s, L = hyp(s.bx - s.ax, s.bz - s.az), d = [(s.bx - s.ax) / L, (s.bz - s.az) / L], px = -d[1], pz = d[0], cx = lerp(s.ax, s.bx, n.t), cz = lerp(s.az, s.bz, n.t), a = Math.atan2(pz, px), C = col('#3f4a4c'); M.at(cx, cz); for (const g of [-1, 1]) M.box(cx + px * w * g, cz + pz * w * g, a, .1, .1, 0, h, C, 7, 0, 1); for (let i = 0; i < 10; i++) { const u = (i + .5) / 5 - 1, y = h + Math.cos(u * Math.PI / 2) * .55; M.box(cx + px * w * u, cz + pz * w * u, a, w / 10 + .02, .04, y - .12, y + .5, col('#d8d3b4'), 7, 0, 1); } const t = sign(text, '#2f4a3a', '#e4dfc2'); for (const g of [1, -1]) board(t, cx + d[0] * .08 * g, h + .72, cz + d[1] * .08 * g, d[0] * g, d[1] * g, w * 1.5, .5); };
+  arch(72, -136, 3.6, 4.4, 'WEM BUSINESS PARK'); arch(928, 186, 4, 4.6, 'ASTON ROAD BUSINESS PARK');
   // Town Hall: tall red gable, three arches, stone window group, corner turret and chimney
   if (EDGES[190]) { M.at(0, 0); const e = near(190, -1.35, 10.9), L = e.L, S = col('#c4a983'), h = 7.4, top = h + 5.06; for (const x of [L * .19, L * .5, L * .81]) archWin(e, x, 0, 2.05, 1.12, S, .8); slab(e, 0, L, 3.62, 3.86, .14, S); slab(e, 0, L, 7.28, 7.48, .14, S); slab(e, L / 2 - 2.6, L / 2 + 2.6, 4.35, 4.6, .2, S); archWin(e, L / 2, 4.6, 7.1, .85, S); for (const s of [-1, 1]) { face(e, [[L / 2 + s * 1.85 - .72, 4.6], [L / 2 + s * 1.85 + .72, 4.6], [L / 2 + s * 1.85 + .72, 6.95], [L / 2 + s * 1.85 - .72, 6.95]], .06, S); face(e, [[L / 2 + s * 1.85 - .52, 4.7], [L / 2 + s * 1.85 + .52, 4.7], [L / 2 + s * 1.85 + .52, 6.75], [L / 2 + s * 1.85 - .52, 6.75]], .09, GLASS, 8, 0, .7, 1.04, 2); }
     archWin(e, L / 2, 9.3, 9.5, .42, S); for (const s of [0, 1]) { const x0 = s ? L + .1 : -.1; face(e, [[x0, h - .05], [L / 2, top - .02], [L / 2, top + .3], [x0, h + .3]], .16, S); } const f = on(e, .5, .05, top); M.box(f[0], f[2], 0, .16, .16, top + .2, top + .8, S, 7, 0, 1); spire(f[0], f[2], .3, top + .8, top + 1.3, S, 8);
