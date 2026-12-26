@@ -24,7 +24,7 @@ function addSeg(g, a, b, o) { const s = Object.assign({ ax: a[0], az: a[1], bx: 
 // ---------- decoded data ----------
 const HW = [3.5, 3.1, 2.7, 2.4, 1.8, 1.4, .8, 2.3]; // half widths by road class
 const roads = W.r.map(([c, n, one, priv, p]) => ({ c, name: n < 0 ? '' : W.n[n], one, priv, p: dec(p) }));
-const buildings = W.b.map(([k, lv, r, ro], i) => ({ i, k, lv, r: dec(r), ro, h: 0, hs: R() }));
+const buildings = W.b.map(([k, lv, r, ro], i) => ({ i, k, lv, r: dec(r), ro, h: 0, hs: R() })); buildings.push(jaysBuilding());
 const areas = W.a.map(([k, r]) => ({ k, r: dec(r) }));
 const rails = W.rail.map(dec);
 for (const r of roads) for (let i = 1; i < r.p.length; i++) addSeg(roadG, r.p[i - 1], r.p[i], { r, hw: HW[r.c] });
@@ -313,7 +313,7 @@ function buildSigns() {
   for (const [n, x, z, bi] of W.p) {
     let best = null, bs = 1e9; buildG.near(x, z, bi < 0 ? 14 : 1, b => { if (bi >= 0 && b.i !== bi) return; for (let i = 0; i < b.r.length; i++) { const p = b.r[i], q = b.r[(i + 1) % b.r.length], L = hyp(q[0] - p[0], q[1] - p[1]); if (L < 2.2) continue; const nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2; const rd = nearRoad(mx + nx * 3, mz + nz * 3, 30, r => r.c < 4 || r.c === 7); const t = { ax: p[0], az: p[1], bx: q[0], bz: q[1] }; const dp = bi < 0 ? segDist(x, z, t) * 1.5 : 0; const sc = (rd ? rd.d : 40) + dp - Math.min(L, 9) * .5 + (buildingAt(mx + nx * .8, mz + nz * .8) ? 60 : 0); if (sc < bs) { bs = sc; best = { b, p, q, L, nx, nz, d: rd ? rd.d : 40, tt: bi < 0 ? clamp(t.t, .2, .8) : .5 }; } } });
     if (!best) continue; { const x = lerp(best.p[0], best.q[0], best.tt), z = lerp(best.p[1], best.q[1], best.tt); if (placed.some(q => hyp(q[0] - x, q[1] - z) < 3.6)) { shopAt[n] = [x + best.nx * 2.2, z + best.nz * 2.2]; continue; } placed.push([x, z]); }
-    const s = sign(n, ...pick(PAL, (n.length * 7 + n.charCodeAt(1)) % 97 / 97)), w = Math.min(best.L * .9, 3.8), h = w / s.asp, e = best, cx = lerp(e.p[0], e.q[0], e.tt), cz = lerp(e.p[1], e.q[1], e.tt), y = Math.min(2.72, e.b.h - .3); board(s, cx + e.nx * .1, y, cz + e.nz * .1, e.nx, e.nz, w, h); shopLights.push([cx + e.nx * 1.5, 2.3, cz + e.nz * 1.5]); shopAt[n] = [cx + e.nx * 2.2, cz + e.nz * 2.2];
+    const jay = n === "Jay's Place", s = sign(jay ? "JAY'S PLACE  Fish & Chips" : n, ...(jay ? ['#ffd23f', '#6d1220'] : pick(PAL, (n.length * 7 + n.charCodeAt(1)) % 97 / 97))), w = jay ? 5.8 : Math.min(best.L * .9, 3.8), h = w / s.asp, e = best, cx = lerp(e.p[0], e.q[0], e.tt), cz = lerp(e.p[1], e.q[1], e.tt), y = Math.min(2.72, e.b.h - .3); board(s, cx + e.nx * .1, y, cz + e.nz * .1, e.nx, e.nz, w, h); shopLights.push([cx + e.nx * 1.5, 2.3, cz + e.nz * 1.5]); shopAt[n] = [cx + e.nx * 2.2, cz + e.nz * 2.2];
   }
   const by = new Map(); for (const r of roads) if (r.name) { if (!by.has(r.name)) by.set(r.name, []); by.get(r.name).push(r); } streets = by;
   for (const [n, l] of by) { const s = sign(n, '#17140f', '#f6f4ec', 1), ends = []; for (const r of l) for (const e of [[r.p[0], r.p[1]], [r.p[r.p.length - 1], r.p[r.p.length - 2]]]) { const nd = node(e[0]); if (nd.adj.some(a => a.r.name !== n && a.r.c < 5)) ends.push([...e, r]); }

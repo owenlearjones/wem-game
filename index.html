@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Wem open world</title>
-<meta name="claude:search" content="A 3D open world browser game set in the market town of Wem, Shropshire, built from real street map data. Players walk, drive cars and tractors, find sweet peas, discover landmarks and do delivery, taxi and time trial jobs. Low-poly red-brick town with day, night and rain, in the manner of a gentle GTA-style driving sandbox.">
+<meta name="claude:search" content="A 3D open world browser game set in the market town of Wem, Shropshire, built from real street map data. A crime story with two endings follows Danny, who takes work from Jay at an invented chip shop, with parcels to deliver, police chases and food to buy. Players also walk, drive cars and tractors, find sweet peas, discover landmarks and do taxi and time trial jobs. Red-brick town with day, night and rain, in the manner of a GTA-style driving sandbox.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
 <style>
@@ -29,6 +29,11 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 #toast{top:21%;left:50%;transform:translateX(-50%);width:min(560px,90vw);text-align:center;color:#fff;text-shadow:0 2px 12px #000c,0 0 3px #000a;transition:opacity .35s;opacity:0}
 #toast h2{margin:0;font-weight:900;font-size:38px;line-height:1.05}#toast p{margin:8px 0 0;font-size:18px}
 #speech{transform:translate(-50%,-100%);background:#fff;border-radius:12px;padding:9px 14px 6px;max-width:260px;font-size:15px;line-height:1.3;left:0;top:0}
+#heat{left:50%;bottom:150px;transform:translateX(-50%);background:#1d3f9e;color:#fff;border-radius:6px;padding:9px 16px 6px;font-weight:700;text-align:center;max-width:90vw}
+#talk{position:fixed;inset:0;z-index:4;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:linear-gradient(to top,#0009,#0000 60%)}
+#talk>div{background:var(--plate);border-radius:8px;padding:20px 22px 18px;width:min(640px,100%);max-height:80vh;overflow:auto}
+#tWho{display:block;font-weight:900;font-size:22px;color:var(--plum)}#tSay{margin:4px 0 16px;font-size:19px}
+#tBtn{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:9px}#tBtn button{background:var(--plum);color:#fff;text-align:left;padding:11px 16px 8px;line-height:1.25}#tBtn small{display:block;font-weight:500;font-size:14px;opacity:.85}
 #open{position:fixed;z-index:3;top:14px;right:14px;background:var(--plate)}
 .sheet{position:fixed;inset:0;z-index:5}
 #title{display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vw,64px);background:linear-gradient(to top,#33092be8 0,#4b134099 38%,#4b134000 72%);color:#fff}
@@ -60,35 +65,38 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 .touching #place{bottom:auto;top:72px;width:120px}.touching #mini{width:120px;height:120px}.touching #plate{font-size:13px}.touching #speed{bottom:18px;font-size:44px}
 @media(max-width:600px){#toast{top:33%}#toast h2{font-size:29px}#stats{gap:11px;font-size:14px}#job{top:70px;max-width:58vw}#place{width:130px}#mini{width:130px;height:130px}#plate{font-size:13px}}
 @media(max-width:600px){.touching #job{left:auto;right:14px;transform:none;max-width:calc(100vw - 170px)}}
+@media(max-width:600px){.touching #place{top:92px}.touching #job{top:92px}#heat{bottom:270px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="3D view of Wem"></canvas>
-<div class="hud" id="stats" hidden><span><i></i><span id="sPea">0 / 40</span></span><span id="sLand">0 / 0 places</span><span id="sCash">£0</span><span id="sTime">10:00</span></div>
+<div class="hud" id="stats" hidden><span><i></i><span id="sPea">0 / 40</span></span><span id="sLand">0 / 0 places</span><span id="sCash">£0</span><span id="sEn">Food 80%</span><span id="sTime">10:00</span></div>
 <div class="hud" id="place" hidden><canvas id="mini" width="380" height="380"></canvas><div id="plate">High Street</div></div>
 <div class="hud" id="speed" hidden><span>0</span><small>mph</small></div>
 <div class="hud" id="prompt" hidden></div>
 <div class="hud" id="job" hidden></div>
 <div class="hud" id="toast" role="status"><h2></h2><p></p></div>
 <div class="hud" id="speech" hidden></div>
+<div class="hud" id="heat" role="status" hidden></div>
+<div id="talk" role="dialog" aria-labelledby="tWho" aria-describedby="tSay" hidden><div><b id="tWho"></b><p id="tSay"></p><div id="tBtn"></div></div></div>
 <button id="open" hidden>Menu</button>
 <div id="touch" hidden><div id="stick"><div id="nub"></div></div><div id="pads"><button data-k="KeyE">Use</button><button data-k="ShiftLeft">Run</button><button data-k="Space">Jump</button><button data-k="KeyM">Map</button></div></div>
 
 <section class="sheet" id="title">
   <h1>Wem</h1>
-  <p>The real town, street by street. Walk it, drive it, borrow a tractor, and find the 40 sweet peas hidden between Lowe Hill and Barkers Green.</p>
+  <p>Danny is back in town with a debt, his nan's pink hatchback, and an offer of work from Jay at the chip shop. The town is real, street by street. What he does in it is up to you.</p>
   <div class="row"><button class="go" id="start" disabled>Loading the map…</button><button class="ghost" id="fresh" hidden>Start again from scratch</button></div>
-  <div id="credit">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Building heights, colours, people and cars are imagined.</div>
+  <div id="credit">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Building heights, colours, people and cars are imagined. Jay's Place and everyone in the story are made up. Contains crime and drug themes, best for 16 and over.</div>
 </section>
 
 <section class="sheet" id="pause" hidden><div class="in">
   <h2>Paused</h2>
-  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bSound">Sound: on</button><button id="bGfx">Graphics: high</button><button id="bRain">Weather: changeable</button><button id="bHome">Take me to the High Street</button></div>
+  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bSound">Sound: on</button><button id="bGfx">Graphics: high</button><button id="bRain">Weather: changeable</button><button id="bStory">Start the story again</button><button id="bHome">Take me to the High Street</button></div>
   <div class="cols">
     <div><h3>Jobs</h3><div id="jobs"></div></div>
     <div><h3>Controls</h3><dl>
-      <dt>W A S D</dt><dd>Walk or drive (arrow keys too)</dd><dt>Mouse</dt><dd>Look around. Click the view first, or drag</dd><dt>E</dt><dd>Get in or out, chat, sit down, start a job</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Jump, climb over fences and hedges, or handbrake</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map, waypoints and quick travel</dd><dt>H</dt><dd>Horn</dd><dt>T</dt><dd>Skip three hours</dd><dt>Esc or P</dt><dd>Pause</dd></dl></div>
+      <dt>W A S D</dt><dd>Walk or drive (arrow keys too)</dd><dt>Mouse</dt><dd>Look around. Click the view first, or drag</dd><dt>E</dt><dd>Get in or out, talk, sit down, start a job</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Jump, climb over fences and hedges, or handbrake</dd><dt>C</dt><dd>Change camera</dd><dt>M</dt><dd>Map, waypoints and quick travel</dd><dt>H</dt><dd>Horn</dd><dt>T</dt><dd>Skip three hours</dd><dt>Esc or P</dt><dd>Pause</dd></dl></div>
   </div></div>
 </section>
 
@@ -98,6 +106,7 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 </section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="world.js"></script>
+<script src="story.js"></script>
 <script src="build.js"></script>
 <script src="fx.js"></script>
 <script src="game.js"></script>
