@@ -67,6 +67,10 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 .touching #place{bottom:auto;top:62px;width:104px}.touching #mini{width:104px;height:104px;border-width:3px}.touching #plate{font-size:11px;padding:5px 5px 2px;margin-top:5px;border-width:1px}.touching #job{top:66px;left:128px;font-size:13px;max-width:min(300px,calc(100vw - 142px))}.touching #speed{bottom:18px;font-size:44px}
 .touching #prompt{bottom:26px;max-width:calc(100vw - 370px)}.touching #heat{bottom:86px;max-width:calc(100vw - 370px)}
 @media(max-width:700px){#toast h2{font-size:23px}#toast p{font-size:15px}#stats{gap:11px;font-size:14px;padding:8px 11px 5px}#sLand{display:none}.touching #prompt{bottom:250px;max-width:calc(100vw - 28px)}.touching #heat{bottom:310px;max-width:calc(100vw - 28px);font-size:14px;padding:7px 12px 4px}}
+.drv,.driving [data-k=ShiftLeft],.driving [data-k=Space]{display:none}.driving .drv{display:block}
+.touching.driving #stick{width:158px;height:76px;border-radius:38px;left:14px;bottom:46px}.touching.driving #nub{left:52px;top:11px}.touching.driving #speed{right:auto;left:24px;bottom:136px;font-size:36px;text-align:left}
+.driving #stick:before,.driving #stick:after{content:'';position:absolute;top:28px;border:8px solid transparent}.driving #stick:before{left:4px;border-right-color:#fff}.driving #stick:after{right:4px;border-left-color:#fff}
+.touching.driving #pads{grid-template-columns:78px 92px;align-items:end;justify-items:center;bottom:38px}.touching.driving #pads .drv{width:78px;height:78px;font-size:15px}.touching.driving #pads [data-k=KeyW]{width:92px;height:92px;font-size:21px}
 @media(max-width:760px){body:not(.touching) #prompt{left:218px;right:14px;transform:none;bottom:24px;max-width:none}body:not(.touching) #heat{left:218px;right:14px;transform:none;bottom:82px;max-width:none}}
 @media(max-height:460px){.touching #stick{width:110px;height:110px;bottom:16px}.touching #nub{left:28px;top:28px}.touching #pads{bottom:14px;right:86px}.touching #speed{bottom:14px;right:14px;font-size:32px}.touching #mini{width:84px;height:84px}.touching #place{width:84px}.touching #job{left:108px}.touching #toast{top:26%}}
 #mWho{font-size:16px;margin:0 0 14px;opacity:.9}#mWho:empty{display:none}
@@ -82,6 +86,7 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 @media(max-width:759px){#look{align-items:flex-end}#lPanel{width:100%;height:54%;padding:14px 14px 12px;gap:9px;border-radius:12px 12px 0 0}#lPanel h2{display:none}#lForm label{display:flex;align-items:center;gap:10px}#lName{margin:0;padding:9px 10px 6px}#lBody fieldset{margin-bottom:11px}}
 @media(max-height:460px){#title h1{font-size:80px}#title p{display:none}#lPanel{gap:8px;padding:12px 16px}#lPanel h2{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-height:460px){.touching.driving #stick{bottom:26px}.touching.driving #pads{right:16px;bottom:16px}.touching.driving #speed{right:auto;left:50%;transform:translateX(-50%);bottom:14px;text-align:center}}
 </style>
 </head>
 <body>
@@ -96,14 +101,14 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 <div class="hud" id="heat" role="status" hidden></div>
 <div id="talk" role="dialog" aria-labelledby="tWho" aria-describedby="tSay" hidden><div><b id="tWho"></b><p id="tSay"></p><div id="tBtn"></div></div></div>
 <button id="open" hidden>Menu</button>
-<div id="touch" hidden><div id="stick"><div id="nub"></div></div><div id="pads"><button data-k="KeyE">Use</button><button data-k="ShiftLeft">Run</button><button data-k="Space">Jump</button><button data-k="KeyM">Map</button></div></div>
+<div id="touch" hidden><div id="stick"><div id="nub"></div></div><div id="pads"><button data-k="KeyE">Use</button><button data-k="ShiftLeft">Run</button><button data-k="Space">Jump</button><button data-k="KeyM">Map</button><button class="drv" data-k="KeyS">Brake</button><button class="drv" data-k="KeyW">Go</button></div></div>
 
 <section class="sheet" id="title">
   <h1>Wem</h1>
   <p>You're back in town with a debt, your nan's pink hatchback, and an offer of work from Jay at the chip shop. The town is real, street by street. What you do in it is up to you.</p>
   <div id="mWho"></div>
   <div class="row"><button class="go" id="start" disabled>Loading the map…</button><button class="ghost" id="fresh" hidden>New game</button><button class="ghost" id="mLook" hidden>Your character</button><button class="ghost" id="mHelp" aria-expanded="false" aria-controls="help" hidden>How to play</button></div>
-  <div id="help" hidden><b>On a phone:</b> left thumb moves, right thumb looks around. Tap the pink button when it appears to talk, get in a car or sit down.<br><b>On a computer:</b> W A S D to move, mouse to look, Shift to run, Space to jump, E to talk or get in, M for the map.</div>
+  <div id="help" hidden><b>On a phone:</b> left thumb moves, right thumb looks around. In a car, slide your left thumb to steer and hold Go or Brake. Tap the pink button when it appears to talk, get in a car or sit down.<br><b>On a computer:</b> W A S D to move, mouse to look, Shift to run, Space to jump, E to talk or get in, M for the map.</div>
   <div id="credit">Streets and buildings © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The town centre is based on listed building records and photographs, with some details estimated. Other buildings, people and cars are imagined. Jay's Place and everyone in the story are made up. Contains crime and drug themes, best for 16 and over.</div>
 </section>
 
@@ -116,7 +121,7 @@ button:focus-visible{outline:3px solid var(--pea);outline-offset:3px}
 
 <section class="sheet" id="pause" hidden><div class="in">
   <h2>Paused</h2>
-  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bSound">Sound: on</button><button id="bGfx">Graphics: high</button><button id="bRain">Weather: changeable</button><button id="bLook">Change your look</button><button id="bStory">Start the story again</button><button id="bHome">Take me to the High Street</button></div>
+  <div class="row"><button class="go" id="resume">Back to Wem</button><button id="bMap">Map</button><button id="bSound">Sound: on</button><button id="bGfx">Graphics: high</button><button id="bHelp">Driving help: on</button><button id="bRain">Weather: changeable</button><button id="bLook">Change your look</button><button id="bStory">Start the story again</button><button id="bHome">Take me to the High Street</button></div>
   <div class="cols">
     <div><h3>Jobs</h3><div id="jobs"></div></div>
     <div><h3>Controls</h3><dl>
